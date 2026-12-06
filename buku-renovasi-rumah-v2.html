@@ -1,0 +1,1470 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Buku Renovasi Rumah — Catatan, Kas & Anggaran</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen text-base antialiased selection:bg-emerald-100 selection:text-emerald-900">
+
+  <div class="min-h-screen flex flex-col md:flex-row">
+
+    <!-- SIDEBAR KIRI (Laptop / Desktop) -->
+    <aside class="hidden md:flex md:flex-col md:w-72 bg-white border-r border-slate-200 fixed inset-y-0 left-0 z-30">
+      <div class="p-5 border-b border-slate-100 space-y-4">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-sm">
+            <i data-lucide="home" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <h1 class="font-extrabold text-lg leading-tight text-slate-900">Buku Renovasi</h1>
+            <p class="text-xs text-slate-500 font-medium">Rumah 2 Lantai (6x8m)</p>
+          </div>
+        </div>
+
+        <!-- Role Switcher Desktop -->
+        <div class="bg-slate-100 p-1 rounded-2xl grid grid-cols-2 gap-1">
+          <button onclick="setRole('umum')" id="role-desktop-umum" class="py-2 rounded-xl text-xs font-bold transition">Mode Umum</button>
+          <button onclick="setRole('admin')" id="role-desktop-admin" class="py-2 rounded-xl text-xs font-bold transition">Mode Admin</button>
+        </div>
+      </div>
+
+      <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto" id="desktop-nav"></nav>
+
+      <div class="p-4 border-t border-slate-100 space-y-2.5">
+        <button onclick="openInputModal('keluar')" class="w-full min-h-[48px] px-4 rounded-2xl bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white font-bold flex items-center justify-center gap-2 shadow-sm transition">
+          <i data-lucide="minus-circle" class="w-5 h-5"></i>
+          <span>Catat Pengeluaran</span>
+        </button>
+        <button onclick="openInputModal('masuk')" class="w-full min-h-[48px] px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold flex items-center justify-center gap-2 shadow-sm transition">
+          <i data-lucide="plus-circle" class="w-5 h-5"></i>
+          <span>Catat Uang Masuk</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- HEADER MOBILE (Android Browser) -->
+    <header class="md:hidden sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+          <i data-lucide="home" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-extrabold text-base leading-tight text-slate-900 truncate">Buku Renovasi</h1>
+          <p id="mobile-header-subtitle" class="text-xs text-slate-500 font-medium">Mode Umum</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="toggleRole()" id="role-mobile-btn" class="px-3 py-1.5 rounded-full text-xs font-bold border transition flex items-center gap-1.5">
+          <i data-lucide="user" class="w-3.5 h-3.5"></i>
+          <span>Umum</span>
+        </button>
+        <button onclick="switchTab('admin')" id="mobile-admin-btn" class="hidden w-9 h-9 rounded-full bg-slate-900 text-white flex items-center justify-center" title="Menu Admin">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- KONTEN UTAMA -->
+    <main class="flex-1 md:ml-72 pb-28 md:pb-12">
+      <div class="max-w-3xl mx-auto px-4 py-5 md:py-8">
+
+        <!-- ================================================= -->
+        <!-- TAB 1: RINGKASAN                                  -->
+        <!-- ================================================= -->
+        <section id="tab-ringkasan" class="space-y-6">
+          <div class="bg-slate-900 text-white rounded-3xl p-6 shadow-lg relative overflow-hidden">
+            <div class="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-emerald-500/15 pointer-events-none"></div>
+            <div class="relative z-10">
+              <div class="flex items-center justify-between mb-1">
+                <p class="text-slate-300 font-semibold text-sm uppercase tracking-wide">Sisa Uang di Tangan</p>
+                <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300">Kas Aktif</span>
+              </div>
+              <p id="kpi-sisa-uang" class="text-3xl sm:text-4xl font-extrabold tabular-nums tracking-tight mb-5">Rp 0</p>
+
+              <div class="grid grid-cols-2 gap-3 mb-5">
+                <div class="bg-white/10 rounded-2xl p-3.5">
+                  <div class="flex items-center gap-1.5 text-emerald-300 text-xs sm:text-sm font-semibold mb-1">
+                    <i data-lucide="arrow-down-left" class="w-4 h-4"></i>
+                    <span>Total Uang Masuk</span>
+                  </div>
+                  <p id="kpi-total-masuk" class="text-base sm:text-lg font-bold tabular-nums text-white">Rp 0</p>
+                </div>
+                <div class="bg-white/10 rounded-2xl p-3.5">
+                  <div class="flex items-center gap-1.5 text-rose-300 text-xs sm:text-sm font-semibold mb-1">
+                    <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                    <span>Sudah Dipakai</span>
+                  </div>
+                  <p id="kpi-total-keluar" class="text-base sm:text-lg font-bold tabular-nums text-white">Rp 0</p>
+                </div>
+              </div>
+
+              <div class="bg-white/5 rounded-2xl p-3.5 border border-white/10">
+                <div class="flex items-center justify-between text-xs sm:text-sm mb-2">
+                  <span class="text-slate-300 font-medium">Pemakaian dari Total Rencana</span>
+                  <span id="kpi-rab-persen" class="font-bold text-emerald-300 tabular-nums">0%</span>
+                </div>
+                <div class="w-full h-3 bg-slate-700 rounded-full overflow-hidden mb-2">
+                  <div id="kpi-rab-bar" class="h-full bg-emerald-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+                <div class="flex items-center justify-between text-xs text-slate-400 tabular-nums">
+                  <span>Total Rencana: <strong class="text-slate-200" id="kpi-total-rab">Rp 0</strong></span>
+                  <span id="kpi-sisa-rab">Sisa rencana: Rp 0</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2 Tombol Aksi Besar -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button onclick="openInputModal('keluar')" class="min-h-[60px] px-5 py-3.5 rounded-2xl bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white font-bold text-lg flex items-center justify-center gap-2.5 shadow-md shadow-rose-600/20 transition">
+              <i data-lucide="minus-circle" class="w-6 h-6"></i>
+              <span>Catat Pengeluaran</span>
+            </button>
+            <button onclick="openInputModal('masuk')" class="min-h-[60px] px-5 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold text-lg flex items-center justify-center gap-2.5 shadow-md shadow-emerald-600/20 transition">
+              <i data-lucide="plus-circle" class="w-6 h-6"></i>
+              <span>Catat Uang Masuk</span>
+            </button>
+          </div>
+
+          <!-- Peringatan Over Budget -->
+          <div id="alert-overbudget-container" class="hidden space-y-2.5"></div>
+
+          <!-- 5 Catatan Terakhir -->
+          <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="text-lg font-extrabold text-slate-900">5 Catatan Kas Terakhir</h2>
+              <button onclick="switchTab('kas')" class="text-sm font-bold text-emerald-700 hover:text-emerald-800 px-3 py-1.5 rounded-xl hover:bg-emerald-50 transition">
+                Lihat Semua →
+              </button>
+            </div>
+            <div id="recent-transactions-list" class="divide-y divide-slate-100"></div>
+          </div>
+        </section>
+
+        <!-- ================================================= -->
+        <!-- TAB 2: ANGGARAN                                   -->
+        <!-- ================================================= -->
+        <section id="tab-anggaran" class="hidden space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-2xl font-extrabold text-slate-900">Anggaran Renovasi</h2>
+              <p class="text-slate-600 text-base">Ketuk pos untuk cek riwayat belanja & rincian awal.</p>
+            </div>
+            <button onclick="switchTab('admin')" id="btn-anggaran-kelola" class="hidden min-h-[44px] px-4 rounded-xl bg-slate-900 text-white font-bold text-sm items-center gap-2 self-start">
+              <i data-lucide="plus" class="w-4 h-4"></i> Kelola Pos
+            </button>
+          </div>
+
+          <div class="flex flex-wrap gap-2 text-xs sm:text-sm font-semibold">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Aman
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Hampir Habis
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-50 text-rose-800 border border-rose-200">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-600"></span> Lewat Rencana
+            </span>
+          </div>
+
+          <div id="budget-list" class="space-y-3.5"></div>
+        </section>
+
+        <!-- ================================================= -->
+        <!-- TAB 3: CATATAN KAS                                -->
+        <!-- ================================================= -->
+        <section id="tab-kas" class="hidden space-y-5">
+          <div>
+            <h2 class="text-2xl font-extrabold text-slate-900">Catatan Kas Harian</h2>
+            <p class="text-slate-600 text-base">Semua uang masuk dan belanja tercatat di sini.</p>
+          </div>
+
+          <div class="bg-white rounded-3xl border border-slate-200 p-4 shadow-sm space-y-3">
+            <div class="relative">
+              <i data-lucide="search" class="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2"></i>
+              <input id="kas-search" type="text" oninput="renderKasTab()" placeholder="Cari catatan, toko, atau barang..." class="w-full min-h-[48px] pl-11 pr-4 rounded-2xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none text-base">
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3">
+              <div class="flex gap-2">
+                <button onclick="setKasTypeFilter('semua')" id="filter-type-semua" class="flex-1 sm:flex-none min-h-[44px] px-4 rounded-xl font-bold text-sm transition">Semua</button>
+                <button onclick="setKasTypeFilter('keluar')" id="filter-type-keluar" class="flex-1 sm:flex-none min-h-[44px] px-4 rounded-xl font-bold text-sm transition">Keluar</button>
+                <button onclick="setKasTypeFilter('masuk')" id="filter-type-masuk" class="flex-1 sm:flex-none min-h-[44px] px-4 rounded-xl font-bold text-sm transition">Masuk</button>
+              </div>
+              <select id="kas-pos-filter" onchange="renderKasTab()" class="flex-1 min-h-[44px] px-3.5 rounded-xl border border-slate-300 bg-white font-semibold text-sm text-slate-700 outline-none focus:border-emerald-500"></select>
+            </div>
+          </div>
+
+          <div id="kas-transactions-list" class="space-y-3"></div>
+        </section>
+
+        <!-- ================================================= -->
+        <!-- TAB 4: GAJI TUKANG (DINAMIS DARI MASTER UPAH)      -->
+        <!-- ================================================= -->
+        <section id="tab-gaji" class="hidden space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-2xl font-extrabold text-slate-900">Gaji Tukang Mingguan</h2>
+              <p class="text-slate-600 text-base">Daftar peran tukang otomatis mengikuti pengaturan Admin.</p>
+            </div>
+            <button onclick="switchTab('admin')" id="btn-gaji-kelola" class="hidden min-h-[44px] px-4 rounded-xl bg-slate-900 text-white font-bold text-sm items-center gap-2 self-start">
+              <i data-lucide="plus" class="w-4 h-4"></i> Tambah Jenis Upah
+            </button>
+          </div>
+
+          <div class="bg-white rounded-3xl border-2 border-emerald-200 p-5 sm:p-6 shadow-sm space-y-5">
+            <div class="flex items-center gap-3 pb-3 border-b border-slate-100">
+              <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                <i data-lucide="hard-hat" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <h3 class="text-lg font-extrabold text-slate-900">Catat Gaji Sabtu (Cepat)</h3>
+                <p class="text-sm text-slate-500">Tekan (−) atau (+) untuk ubah jumlah hari/minggu.</p>
+              </div>
+            </div>
+
+            <!-- Baris Dinamis dari MASTER_WAGE_ROLES -->
+            <div id="gaji-dynamic-rows" class="divide-y divide-slate-100"></div>
+
+            <div class="bg-emerald-50 rounded-2xl p-4 border border-emerald-200 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-sm font-semibold text-emerald-800">Total Gaji Minggu Ini</p>
+                <p id="gaji-rincian-teks" class="text-xs text-emerald-700 mt-0.5 truncate">-</p>
+              </div>
+              <p id="gaji-total-nominal" class="text-2xl font-extrabold text-emerald-900 tabular-nums shrink-0">Rp 0</p>
+            </div>
+
+            <button onclick="simpanGajiMingguan()" class="w-full min-h-[56px] rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold text-lg flex items-center justify-center gap-2 shadow-md shadow-emerald-600/20 transition">
+              <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+              <span>Simpan Gaji Minggu Ini</span>
+            </button>
+          </div>
+
+          <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm">
+            <h3 class="text-lg font-extrabold text-slate-900 mb-4">Riwayat Pembayaran Gaji</h3>
+            <div id="gaji-history-list" class="divide-y divide-slate-100"></div>
+          </div>
+        </section>
+
+        <!-- ================================================= -->
+        <!-- TAB 5: CATATAN LAPANGAN & SCAN FOTO               -->
+        <!-- ================================================= -->
+        <section id="tab-catatan" class="hidden space-y-5">
+          <div>
+            <h2 class="text-2xl font-extrabold text-slate-900">Catatan & SOP Lapangan</h2>
+            <p class="text-slate-600 text-base">Simpan ide, aturan tukang, atau foto coretan kertas jadi teks rapi.</p>
+          </div>
+
+          <!-- 2 Tombol Besar Tambah Catatan -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button onclick="openNoteModal('scan')" class="min-h-[58px] px-4 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-bold text-base flex items-center justify-center gap-2.5 shadow-md shadow-indigo-600/20 transition">
+              <i data-lucide="scan-text" class="w-6 h-6"></i>
+              <span>Foto Kertas → Jadi Teks</span>
+            </button>
+            <button onclick="openNoteModal('manual')" class="min-h-[58px] px-4 py-3 rounded-2xl bg-white hover:bg-slate-50 active:scale-[0.98] text-slate-800 border-2 border-slate-300 font-bold text-base flex items-center justify-center gap-2.5 transition">
+              <i data-lucide="pen-line" class="w-5 h-5 text-emerald-600"></i>
+              <span>Tulis Catatan Manual</span>
+            </button>
+          </div>
+
+          <!-- Pencarian Catatan -->
+          <div class="relative">
+            <i data-lucide="search" class="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2"></i>
+            <input id="note-search" type="text" oninput="renderCatatanTab()" placeholder="Cari catatan (misal: saklar, plint, waterproofing)..." class="w-full min-h-[48px] pl-11 pr-4 rounded-2xl border border-slate-300 bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none text-base">
+          </div>
+
+          <!-- Daftar Kartu Catatan -->
+          <div id="notes-list" class="space-y-4"></div>
+        </section>
+
+        <!-- ================================================= -->
+        <!-- TAB 6: ADMIN / MASTER (KHUSUS ROLE ADMIN)         -->
+        <!-- ================================================= -->
+        <section id="tab-admin" class="hidden space-y-6">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-slate-900 text-white">Khusus Admin</span>
+            <h2 class="text-2xl font-extrabold text-slate-900 mt-2">Pengaturan Master Data</h2>
+            <p class="text-slate-600 text-base">Tambah atau ubah Pos Anggaran dan Jenis Upah Tukang di sini.</p>
+          </div>
+
+          <!-- Card 1: Master Pos Anggaran -->
+          <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="text-lg font-extrabold text-slate-900">1. Master Pos Anggaran</h3>
+                <p class="text-xs sm:text-sm text-slate-500">Muncul di halaman Anggaran, Filter Kas & Form Pengeluaran.</p>
+              </div>
+              <button onclick="openAdminPosModal()" class="min-h-[44px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center gap-1.5 shrink-0">
+                <i data-lucide="plus" class="w-4 h-4"></i> Tambah Pos
+              </button>
+            </div>
+            <div id="admin-pos-list" class="divide-y divide-slate-100"></div>
+          </div>
+
+          <!-- Card 2: Master Jenis Upah / Tukang -->
+          <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="text-lg font-extrabold text-slate-900">2. Master Jenis Upah / Tukang</h3>
+                <p class="text-xs sm:text-sm text-slate-500">Muncul otomatis di kalkulator Gaji Tukang Mingguan.</p>
+              </div>
+              <button onclick="openAdminWageModal()" class="min-h-[44px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center gap-1.5 shrink-0">
+                <i data-lucide="plus" class="w-4 h-4"></i> Tambah Upah
+              </button>
+            </div>
+            <div id="admin-wage-list" class="divide-y divide-slate-100"></div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- BOTTOM NAVIGATION BAR (Mobile - 5 Menu Utama) -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 shadow-[0_-4px_16px_rgba(0,0,0,0.05)]">
+      <div class="grid grid-cols-5 h-[72px]" id="mobile-nav"></div>
+    </nav>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 1: INPUT KAS (PENGELUARAN / PEMASUKAN)              -->
+  <!-- ========================================================= -->
+  <div id="modal-input" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg max-h-[92vh] rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden shadow-2xl animate-slide-up">
+      <div id="modal-input-header" class="px-5 py-4 flex items-center justify-between border-b border-slate-100 bg-rose-50">
+        <div class="flex items-center gap-2.5">
+          <span id="modal-input-icon-wrap" class="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center">
+            <i data-lucide="minus-circle" class="w-5 h-5"></i>
+          </span>
+          <div>
+            <h3 id="modal-input-title" class="text-lg font-extrabold text-slate-900">Catat Pengeluaran</h3>
+            <p class="text-xs text-slate-600">Isi nominal, pilih pos, lalu simpan.</p>
+          </div>
+        </div>
+        <button onclick="closeInputModal()" class="w-11 h-11 rounded-full bg-white hover:bg-slate-100 flex items-center justify-center text-slate-600 border border-slate-200">
+          <i data-lucide="x" class="w-6 h-6"></i>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5 flex-1">
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1.5">Berapa Uangnya? (Rupiah)</label>
+          <div class="relative flex items-center">
+            <span class="absolute left-4 text-xl font-extrabold text-slate-400">Rp</span>
+            <input id="input-nominal" type="text" inputmode="numeric" placeholder="0" oninput="formatNominalInput(this)" class="w-full min-h-[64px] pl-14 pr-4 rounded-2xl border-2 border-slate-300 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100 outline-none text-[28px] font-extrabold tabular-nums text-slate-900 bg-slate-50 focus:bg-white transition">
+          </div>
+        </div>
+
+        <div id="input-pos-section">
+          <label class="block text-sm font-bold text-slate-700 mb-2">Untuk Pos Anggaran Apa?</label>
+          <div id="input-pos-grid" class="grid grid-cols-2 gap-2.5"></div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1.5">Foto Nota / Struk (Opsional)</label>
+          <input id="input-foto-file" type="file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)">
+          <button type="button" onclick="document.getElementById('input-foto-file').click()" class="w-full min-h-[54px] px-4 rounded-2xl border-2 border-dashed border-slate-300 hover:border-emerald-500 bg-slate-50 text-slate-700 font-bold flex items-center justify-center gap-2.5 transition">
+            <i data-lucide="camera" class="w-6 h-6 text-emerald-600"></i>
+            <span id="foto-btn-label">Ambil / Pilih Foto Nota</span>
+          </button>
+          <div id="foto-preview-box" class="hidden mt-3 p-3 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center gap-3">
+            <img id="foto-preview-img" src="" alt="Preview Nota" class="w-16 h-16 rounded-xl object-cover border border-emerald-300">
+            <div class="flex-1 min-w-0">
+              <p class="text-sm font-bold text-emerald-900 truncate">Nota siap disimpan</p>
+              <p class="text-xs text-emerald-700">Dikompres otomatis (&lt; 480 KB)</p>
+            </div>
+            <button type="button" onclick="clearPhoto()" class="w-10 h-10 rounded-xl bg-white text-rose-600 flex items-center justify-center border border-rose-200">
+              <i data-lucide="trash-2" class="w-5 h-5"></i>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1.5">Catatan Singkat / Nama Toko</label>
+          <input id="input-catatan" type="text" placeholder="Contoh: Beli semen 10 sak di TB Sumber Rejeki" class="w-full min-h-[50px] px-4 rounded-2xl border border-slate-300 focus:border-emerald-500 outline-none text-base">
+          <div id="quick-chips-wrap" class="flex flex-wrap gap-2 mt-2.5">
+            <button type="button" onclick="appendChip('Semen')" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold">+ Semen</button>
+            <button type="button" onclick="appendChip('Pasir')" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold">+ Pasir</button>
+            <button type="button" onclick="appendChip('Keramik')" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold">+ Keramik</button>
+            <button type="button" onclick="appendChip('Kopi & Gorengan')" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold">+ Kopi & Gorengan</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-2">Cara Bayar</label>
+          <div class="grid grid-cols-4 gap-2" id="payment-pills"></div>
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-slate-100 bg-white">
+        <button onclick="submitTransaction()" id="btn-simpan-transaksi" class="w-full min-h-[56px] rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-lg flex items-center justify-center gap-2 shadow-md transition">
+          <i data-lucide="save" class="w-5 h-5"></i>
+          <span>Simpan Catatan</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 2: TAMBAH CATATAN (MANUAL / SCAN FOTO -> TEKS)       -->
+  <!-- ========================================================= -->
+  <div id="modal-note" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg max-h-[92vh] rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden shadow-2xl animate-slide-up">
+      <div class="px-5 py-4 flex items-center justify-between border-b border-slate-100 bg-indigo-50">
+        <div class="flex items-center gap-2.5">
+          <span class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center">
+            <i data-lucide="notebook-pen" class="w-5 h-5"></i>
+          </span>
+          <div>
+            <h3 id="modal-note-title" class="text-lg font-extrabold text-slate-900">Tambah Catatan Lapangan</h3>
+            <p class="text-xs text-slate-600">Bisa ketik manual atau foto kertas tulisan tangan.</p>
+          </div>
+        </div>
+        <button onclick="closeNoteModal()" class="w-11 h-11 rounded-full bg-white flex items-center justify-center text-slate-600 border border-slate-200">
+          <i data-lucide="x" class="w-6 h-6"></i>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 flex-1">
+        <!-- Area Scan Foto -->
+        <div id="note-scan-box" class="p-4 rounded-2xl bg-indigo-50/70 border-2 border-dashed border-indigo-300 space-y-3">
+          <input id="note-photo-input" type="file" accept="image/*" class="hidden" onchange="simulateAiOcr(event)">
+          <button type="button" onclick="document.getElementById('note-photo-input').click()" class="w-full min-h-[52px] rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold flex items-center justify-center gap-2 shadow-sm">
+            <i data-lucide="camera" class="w-5 h-5"></i>
+            <span>Pilih / Foto Catatan Kertas</span>
+          </button>
+          <p id="note-ocr-status" class="text-xs text-indigo-800 text-center font-medium">AI akan otomatis membaca tulisan tangan menjadi poin rapi yang bisa diedit.</p>
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1.5">Judul Catatan</label>
+          <input id="note-title-input" type="text" placeholder="Misal: Aturan Pasang Keramik Kamar Mandi" class="w-full min-h-[48px] px-4 rounded-2xl border border-slate-300 focus:border-indigo-500 outline-none text-base font-semibold">
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1.5">Terkait Pos Anggaran (Opsional)</label>
+          <select id="note-pos-select" class="w-full min-h-[48px] px-4 rounded-2xl border border-slate-300 bg-white font-semibold text-sm text-slate-700 outline-none"></select>
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1.5">Isi Poin Catatan (1 baris = 1 poin checklist)</label>
+          <textarea id="note-content-input" rows="6" placeholder="Ketik poin catatan di sini...&#10;Contoh:&#10;Jarak AC dari plafon 15 cm&#10;Beri tali air di atas plint lantai" class="w-full p-4 rounded-2xl border border-slate-300 focus:border-indigo-500 outline-none text-base leading-relaxed"></textarea>
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-slate-100 bg-white">
+        <button onclick="saveNote()" class="w-full min-h-[56px] rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-lg flex items-center justify-center gap-2 shadow-md">
+          <i data-lucide="save" class="w-5 h-5"></i>
+          <span>Simpan Catatan</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 3: AUDIT POS ANGGARAN                               -->
+  <!-- ========================================================= -->
+  <div id="modal-audit" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-xl max-h-[88vh] rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden shadow-2xl animate-slide-up">
+      <div class="p-5 border-b border-slate-100 flex items-start justify-between gap-3">
+        <div>
+          <span id="audit-pos-code" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">P05</span>
+          <h3 id="audit-pos-name" class="text-xl font-extrabold text-slate-900 mt-1.5">Keramik & Lantai</h3>
+          <p id="audit-pos-status-text" class="text-sm font-bold mt-1 text-rose-600">-</p>
+        </div>
+        <button onclick="closeAuditModal()" class="w-11 h-11 rounded-full bg-slate-100 flex items-center justify-center text-slate-700 shrink-0">
+          <i data-lucide="x" class="w-6 h-6"></i>
+        </button>
+      </div>
+
+      <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-100 grid grid-cols-2 gap-3 text-sm">
+        <div>
+          <p class="text-slate-500 font-medium">Rencana Awal</p>
+          <p id="audit-pos-rencana" class="text-base font-extrabold text-slate-900 tabular-nums">Rp 0</p>
+        </div>
+        <div>
+          <p class="text-slate-500 font-medium">Sudah Terpakai</p>
+          <p id="audit-pos-terpakai" class="text-base font-extrabold text-slate-900 tabular-nums">Rp 0</p>
+        </div>
+      </div>
+
+      <div class="px-5 pt-3 flex gap-2 border-b border-slate-200">
+        <button onclick="switchAuditTab('riwayat')" id="audit-tab-riwayat" class="flex-1 pb-3 text-sm sm:text-base font-bold border-b-2 border-emerald-600 text-emerald-700">Riwayat Belanja</button>
+        <button onclick="switchAuditTab('rincian')" id="audit-tab-rincian" class="flex-1 pb-3 text-sm sm:text-base font-bold border-b-2 border-transparent text-slate-500">Rincian Estimasi</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto flex-1">
+        <div id="audit-content-riwayat" class="space-y-3"></div>
+        <div id="audit-content-rincian" class="hidden space-y-3"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 4: ADMIN TAMBAH POS ANGGARAN                        -->
+  <!-- ========================================================= -->
+  <div id="modal-admin-pos" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl p-6 shadow-2xl animate-slide-up space-y-4">
+      <h3 class="text-xl font-extrabold text-slate-900">Tambah Pos Anggaran Baru</h3>
+      <div>
+        <label class="block text-sm font-bold text-slate-700 mb-1">Nama Pos</label>
+        <input id="admin-pos-name" type="text" placeholder="Contoh: Taman & Pagar Depan" class="w-full min-h-[48px] px-4 rounded-xl border border-slate-300 outline-none">
+      </div>
+      <div>
+        <label class="block text-sm font-bold text-slate-700 mb-1">Budget Rencana (Rp)</label>
+        <input id="admin-pos-budget" type="text" inputmode="numeric" oninput="formatNominalInput(this)" placeholder="15.000.000" class="w-full min-h-[48px] px-4 rounded-xl border border-slate-300 outline-none font-bold tabular-nums">
+      </div>
+      <div class="grid grid-cols-2 gap-3 pt-2">
+        <button onclick="closeAdminPosModal()" class="min-h-[48px] rounded-xl bg-slate-100 font-bold text-slate-700">Batal</button>
+        <button onclick="saveAdminPos()" class="min-h-[48px] rounded-xl bg-emerald-600 font-bold text-white">Simpan Pos</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 5: ADMIN TAMBAH JENIS UPAH                          -->
+  <!-- ========================================================= -->
+  <div id="modal-admin-wage" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl p-6 shadow-2xl animate-slide-up space-y-4">
+      <h3 class="text-xl font-extrabold text-slate-900">Tambah Jenis Upah / Tukang</h3>
+      <div>
+        <label class="block text-sm font-bold text-slate-700 mb-1">Nama Peran</label>
+        <input id="admin-wage-name" type="text" placeholder="Contoh: Tukang Listrik / Tukang Las" class="w-full min-h-[48px] px-4 rounded-xl border border-slate-300 outline-none">
+      </div>
+      <div>
+        <label class="block text-sm font-bold text-slate-700 mb-1">Tarif Standar (Rp)</label>
+        <input id="admin-wage-rate" type="text" inputmode="numeric" oninput="formatNominalInput(this)" placeholder="200.000" class="w-full min-h-[48px] px-4 rounded-xl border border-slate-300 outline-none font-bold tabular-nums">
+      </div>
+      <div>
+        <label class="block text-sm font-bold text-slate-700 mb-1">Satuan</label>
+        <select id="admin-wage-unit" class="w-full min-h-[48px] px-4 rounded-xl border border-slate-300 bg-white font-semibold">
+          <option value="hari">Per Hari Kerja (HOK)</option>
+          <option value="minggu">Per Minggu</option>
+          <option value="borongan">Borongan / Paket</option>
+        </select>
+      </div>
+      <div class="grid grid-cols-2 gap-3 pt-2">
+        <button onclick="closeAdminWageModal()" class="min-h-[48px] rounded-xl bg-slate-100 font-bold text-slate-700">Batal</button>
+        <button onclick="saveAdminWage()" class="min-h-[48px] rounded-xl bg-emerald-600 font-bold text-white">Simpan Upah</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL KONFIRMASI HAPUS & FOTO VIEWER -->
+  <div id="modal-delete" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl animate-slide-up text-center space-y-4">
+      <div class="w-14 h-14 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+        <i data-lucide="trash-2" class="w-7 h-7"></i>
+      </div>
+      <div>
+        <h3 class="text-xl font-extrabold text-slate-900">Yakin mau hapus catatan ini?</h3>
+        <p id="delete-item-desc" class="text-sm text-slate-600 mt-1.5"></p>
+      </div>
+      <div class="grid grid-cols-2 gap-3 pt-2">
+        <button onclick="closeDeleteModal()" class="min-h-[48px] rounded-2xl bg-slate-100 font-bold text-slate-700">Batal</button>
+        <button onclick="confirmDeleteTransaction()" class="min-h-[48px] rounded-2xl bg-rose-600 font-bold text-white">Ya, Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-photo-viewer" class="hidden fixed inset-0 z-50 bg-slate-900/80 flex items-center justify-center p-4" onclick="closePhotoViewer()">
+    <div class="bg-white max-w-md w-full rounded-3xl overflow-hidden shadow-2xl animate-slide-up" onclick="event.stopPropagation()">
+      <div class="p-4 flex items-center justify-between border-b border-slate-100">
+        <h4 id="photo-viewer-title" class="font-bold text-slate-900 truncate pr-2">Foto Nota</h4>
+        <button onclick="closePhotoViewer()" class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-700">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-4 bg-slate-50 flex flex-col items-center">
+        <img id="photo-viewer-img" src="" alt="Bukti" class="max-h-[60vh] rounded-2xl object-contain border border-slate-200">
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="hidden fixed top-5 left-1/2 -translate-x-1/2 z-[60] bg-slate-900 text-white px-5 py-3.5 rounded-2xl shadow-xl flex items-center gap-3 max-w-[90vw]">
+    <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400 shrink-0"></i>
+    <span id="toast-message" class="font-semibold text-sm sm:text-base">Tersimpan!</span>
+  </div>
+
+  <script>
+    // 1. MASTER POS ANGGARAN (DINAMIS)
+    let BUDGET_CATEGORIES = [
+      { id: 'P01', name: 'Persiapan & Bongkar', icon: 'hammer', rencana: 10500000, rincian: ['Bongkar bangunan lama 48 m²', 'Buang puing 6 rit', 'Bouwplank & terpal'] },
+      { id: 'P02', name: 'Pondasi & Cor Struktur', icon: 'layers', rencana: 76130000, rincian: ['Cakar ayam 12 titik', 'Sloof 42 m1 & kolom utama', 'Cor dak Lantai 2 (40 m²) & tangga beton'] },
+      { id: 'P03', name: 'Dinding & Plester', icon: 'brick-wall', rencana: 46685000, rincian: ['Pasang Hebel 195 m²', 'Plester & acian 380 m²', 'Meja dapur cor 3 m1'] },
+      { id: 'P04', name: 'Atap & Plafon', icon: 'home', rencana: 30010000, rincian: ['Rangka baja ringan 42 m²', 'Kanopi jemur 14 m²', 'Plafon gypsum 74 m²'] },
+      { id: 'P05', name: 'Keramik & Lantai', icon: 'grid-2x2', rencana: 18250000, rincian: ['Granit 60x60 72 m² @ Rp 165.000', 'Keramik anti-slip 22 m²', 'Keramik dinding kamar mandi 32 m²'] },
+      { id: 'P06', name: 'Pintu, Jendela & Railing', icon: 'door-open', rencana: 23850000, rincian: ['Pintu utama kamper & 4 pintu kamar', '2 Pintu KM UPVC & 7 jendela aluminium', 'Railing tangga 10 m'] },
+      { id: 'P07', name: 'Listrik, Air & Kamar Mandi', icon: 'zap', rencana: 26360000, rincian: ['Kabel SNI, pipa conduit & 22 lampu LED', 'Pipa air, toren 1000L & pompa booster', '2 Kloset, sanitair & biofilter'] },
+      { id: 'P08', name: 'Cat & Anti Bocor', icon: 'paint-roller', rencana: 15670000, rincian: ['Cat interior 260 m² & eksterior 150 m²', 'Waterproofing dak & kamar mandi 30 m²'] },
+      { id: 'P09', name: 'Upah Tukang & Mandor', icon: 'hard-hat', rencana: 79520000, rincian: ['Tukang harian @ Rp 175.000', 'Kenek / Kuli @ Rp 135.000', 'Mandor mingguan @ Rp 1.250.000'] },
+      { id: 'P10', name: 'Konsumsi, Alat & Cadangan', icon: 'coffee', rencana: 36940000, rincian: ['Kopi & gorengan harian', 'Sewa molen & steger', 'Dana cadangan tak terduga Rp 24.000.000'] }
+    ];
+
+    // 2. MASTER JENIS UPAH (DINAMIS — TIDAK ADA FIELD MANDOR HARDCODED)
+    let MASTER_WAGE_ROLES = [
+      { id: 'W01', name: 'Tukang Batu', rate: 175000, unit: 'hari', qty: 12 },
+      { id: 'W02', name: 'Kenek / Kuli', rate: 135000, unit: 'hari', qty: 12 },
+      { id: 'W03', name: 'Mandor Proyek', rate: 1250000, unit: 'minggu', qty: 1 }
+    ];
+
+    const SAMPLE_RECEIPT_IMG = 'https://placehold.co/600x800/f1f5f9/334155?text=Foto+Nota+Toko+Bangunan';
+
+    // 3. DATA TRANSAKSI KAS
+    let transactions = [
+      { id: 'T18', date: '2026-12-05', type: 'keluar', posId: 'P09', amount: 4970000, note: 'Gaji Minggu 16 (12 Tukang Batu, 12 Kenek, 1 Mandor)', shop: 'Pak Mandor', method: 'Tunai', hasPhoto: false, photoUrl: '' },
+      { id: 'T17', date: '2026-12-03', type: 'keluar', posId: 'P05', amount: 12250000, note: 'Belanja Granit 60x60 & Lem Keramik (Nota #042)', shop: 'Depo Bangunan', method: 'Transfer', hasPhoto: true, photoUrl: SAMPLE_RECEIPT_IMG },
+      { id: 'T16', date: '2026-12-01', type: 'keluar', posId: 'P07', amount: 4850000, note: 'Tambah Daya Listrik PLN ke 2200 VA', shop: 'PLN Mobile', method: 'Transfer', hasPhoto: true, photoUrl: SAMPLE_RECEIPT_IMG },
+      { id: 'T15', date: '2026-11-28', type: 'keluar', posId: 'P09', amount: 4970000, note: 'Gaji Minggu 15 (12 Tukang Batu, 12 Kenek, 1 Mandor)', shop: 'Pak Mandor', method: 'Tunai', hasPhoto: false, photoUrl: '' },
+      { id: 'T14', date: '2026-11-25', type: 'keluar', posId: 'P08', amount: 15400000, note: 'Cat Interior, Eksterior & Anti Bocor Dak', shop: 'Toko Cat Warna', method: 'Transfer', hasPhoto: true, photoUrl: SAMPLE_RECEIPT_IMG },
+      { id: 'T13', date: '2026-11-20', type: 'masuk',  posId: null,  amount: 135000000, note: 'Transfer Modal Renovasi Tahap 3', shop: 'Rekening Tabungan', method: 'Transfer', hasPhoto: false, photoUrl: '' },
+      { id: 'T12', date: '2026-11-18', type: 'keluar', posId: 'P06', amount: 23850000, note: 'Pintu Kamper, Jendela Aluminium & Railing Tangga', shop: 'Bengkel Kayu & Las', method: 'Transfer', hasPhoto: true, photoUrl: SAMPLE_RECEIPT_IMG },
+      { id: 'T11', date: '2026-11-15', type: 'keluar', posId: 'P05', amount: 6300000, note: 'Keramik Kamar Mandi & Teras Anti-Slip', shop: 'Mitra10', method: 'Debit', hasPhoto: true, photoUrl: SAMPLE_RECEIPT_IMG },
+      { id: 'T10', date: '2026-11-10', type: 'keluar', posId: 'P07', amount: 21170000, note: 'Kabel SNI, Pipa Conduit, Toren 1000L & 2 Kloset', shop: 'TB Sumber Rejeki', method: 'Transfer', hasPhoto: true, photoUrl: SAMPLE_RECEIPT_IMG },
+      { id: 'T09', date: '2026-11-04', type: 'keluar', posId: 'P04', amount: 29600000, note: 'Baja Ringan, Kanopi Jemur & Plafon Gypsum', shop: 'Jaya Truss', method: 'Transfer', hasPhoto: true, photoUrl: SAMPLE_RECEIPT_IMG },
+      { id: 'T08', date: '2026-10-28', type: 'keluar', posId: 'P03', amount: 45500000, note: 'Hebel 195m², Semen Mortar, Pasir & Meja Dapur', shop: 'TB Sumber Rejeki', method: 'Transfer', hasPhoto: true, photoUrl: SAMPLE_RECEIPT_IMG },
+      { id: 'T07', date: '2026-10-20', type: 'masuk',  posId: null,  amount: 120000000, note: 'Transfer Modal Renovasi Tahap 2', shop: 'Rekening Tabungan', method: 'Transfer', hasPhoto: false, photoUrl: '' },
+      { id: 'T06', date: '2026-10-15', type: 'keluar', posId: 'P09', amount: 65860000, note: 'Rekap Gaji Tukang, Kenek & Mandor (Minggu 1–14)', shop: 'Pak Mandor', method: 'Tunai', hasPhoto: false, photoUrl: '' },
+      { id: 'T05', date: '2026-10-05', type: 'keluar', posId: 'P02', amount: 33000000, note: 'Cor Dak Lantai 2 Ready Mix & Tangga Beton', shop: 'Jayamix Beton', method: 'Transfer', hasPhoto: true, photoUrl: SAMPLE_RECEIPT_IMG },
+      { id: 'T04', date: '2026-09-20', type: 'keluar', posId: 'P02', amount: 42400000, note: 'Semen, Besi 12mm/8mm, Pasir & Batu Split', shop: 'TB Sumber Rejeki', method: 'Transfer', hasPhoto: true, photoUrl: SAMPLE_RECEIPT_IMG },
+      { id: 'T03', date: '2026-09-12', type: 'keluar', posId: 'P10', amount: 7300000, note: 'Kopi, Gorengan Harian, Makan Siang Cor & Sewa Molen', shop: 'Warung & Sewa Alat', method: 'Tunai', hasPhoto: false, photoUrl: '' },
+      { id: 'T02', date: '2026-09-05', type: 'keluar', posId: 'P01', amount: 1750000, note: 'Bongkar Bangunan Awal & Buang Puing', shop: 'Pak Slamet', method: 'Tunai', hasPhoto: false, photoUrl: '' },
+      { id: 'T01', date: '2026-09-01', type: 'masuk',  posId: null,  amount: 100000000, note: 'Transfer Modal Renovasi Tahap 1', shop: 'Rekening Tabungan', method: 'Transfer', hasPhoto: false, photoUrl: '' }
+    ];
+
+    // 4. DATA CATATAN LAPANGAN (TRANSKRIPSI 3 FOTO TULISAN TANGAN)
+    let projectNotes = [
+      {
+        id: 'N01',
+        date: '2026-12-06',
+        title: 'Rumus Saklar, Kabel Listrik & Openingan',
+        posId: 'P07',
+        source: 'scan_foto',
+        items: [
+          { text: 'Saklar pakai Gang Frame / Inbow Multi (jarak sama, lurus, rata dinding)', done: false },
+          { text: 'Tinggi saklar ± 110–120 cm (sejajar gagang pintu)', done: false },
+          { text: 'Jarak saklar ± 15 cm dari kusen (di sisi gagang, bukan sisi engsel)', done: false },
+          { text: 'Stop kontak ± 30 cm dari lantai', done: false },
+          { text: 'Pipa conduit untuk kabel listrik agar aman dari tikus & mudah diganti', done: true },
+          { text: 'Openingan jendela & pintu pakai corner bead', done: false }
+        ]
+      },
+      {
+        id: 'N02',
+        date: '2026-12-06',
+        title: 'Aturan Pipa Pembuangan, Plint, AC & Waterproofing',
+        posId: 'P05',
+        source: 'scan_foto',
+        items: [
+          { text: 'Pipa pembuangan air talang, kamar mandi & wastafel JANGAN dijadikan satu (agar jika selokan penuh air tidak naik ke wastafel)', done: true },
+          { text: 'Jarak AC dari plafon 15 cm', done: false },
+          { text: 'Sisakan 10–12 cm dari bawah tidak diplester untuk plint lantai (agar plint tidak menonjol dari tembok)', done: false },
+          { text: 'Beri tali air pada atas plint lantai', done: false },
+          { text: 'Lapisi lantai kamar mandi dengan waterproofing sebelum keramik agar tidak kopong & ambles', done: false },
+          { text: 'Waterproofing kamar mandi: lantai, tembok naik 30 cm, area shower 1,8 m', done: false },
+          { text: 'Sebelum nat, beri solasi kertas di sekitar keramik agar nat tidak mengotori keramik', done: false }
+        ]
+      },
+      {
+        id: 'N03',
+        date: '2026-12-06',
+        title: 'Daftar Material Sanitary, Plester & Kelistrikan',
+        posId: 'P07',
+        source: 'scan_foto',
+        items: [
+          { text: 'Sanitary: P-Trap Rucika untuk sink', done: false },
+          { text: 'Plester: Mesh Roll (anti retak rambut), TG 301, Skimwall', done: false },
+          { text: 'Plester yang sudah kering disiram dulu dengan campuran air + TG 301 + Skimwall', done: false },
+          { text: 'Kelistrikan: Pipa conduit, saklar & stop kontak, T-dus kabel cabang', done: true },
+          { text: 'Kabel tembaga murni 99,9% SNI & insulation pipe untuk jalur AC', done: false }
+        ]
+      }
+    ];
+
+    // STATE
+    let currentRole = 'umum'; // 'umum' | 'admin'
+    let currentTab = 'ringkasan';
+    let kasTypeFilter = 'semua';
+    let modalInputType = 'keluar';
+    let selectedPosId = 'P02';
+    let selectedPayment = 'Tunai';
+    let uploadedPhotoDataUrl = '';
+    let deleteTargetId = null;
+
+    function formatRp(num) {
+      const abs = Math.abs(Math.round(num));
+      return (num < 0 ? '-Rp ' : 'Rp ') + abs.toLocaleString('id-ID');
+    }
+
+    function formatDateIndo(isoDate) {
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'];
+      const parts = isoDate.split('-');
+      return parts.length === 3 ? `${parseInt(parts[2], 10)} ${months[parseInt(parts[1], 10) - 1]} ${parts[0]}` : isoDate;
+    }
+
+    function getPosById(id) {
+      return BUDGET_CATEGORIES.find(p => p.id === id);
+    }
+
+    // ROLE MANAGEMENT
+    function setRole(role) {
+      currentRole = role;
+      if (role === 'umum' && currentTab === 'admin') {
+        currentTab = 'ringkasan';
+      }
+      renderRoleUI();
+      switchTab(currentTab);
+      showToast(role === 'admin' ? 'Beralih ke Mode Admin (Akses Master Data)' : 'Beralih ke Mode Umum (Tampilan Ringkas)');
+    }
+
+    function toggleRole() {
+      setRole(currentRole === 'umum' ? 'admin' : 'umum');
+    }
+
+    function renderRoleUI() {
+      const isAdmin = currentRole === 'admin';
+      // Desktop Switcher
+      document.getElementById('role-desktop-umum').className = !isAdmin
+        ? 'py-2 rounded-xl text-xs font-bold bg-white text-emerald-700 shadow-xs transition'
+        : 'py-2 rounded-xl text-xs font-bold text-slate-500 hover:text-slate-700 transition';
+      document.getElementById('role-desktop-admin').className = isAdmin
+        ? 'py-2 rounded-xl text-xs font-bold bg-slate-900 text-white shadow-xs transition'
+        : 'py-2 rounded-xl text-xs font-bold text-slate-500 hover:text-slate-700 transition';
+
+      // Mobile Header
+      document.getElementById('mobile-header-subtitle').textContent = isAdmin ? 'Mode Admin' : 'Mode Umum';
+      const mobileBtn = document.getElementById('role-mobile-btn');
+      mobileBtn.className = isAdmin
+        ? 'px-3 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-white border border-slate-900 flex items-center gap-1.5'
+        : 'px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center gap-1.5';
+      mobileBtn.innerHTML = `<i data-lucide="${isAdmin ? 'shield-check' : 'user'}" class="w-3.5 h-3.5"></i><span>${isAdmin ? 'Admin' : 'Umum'}</span>`;
+
+      document.getElementById('mobile-admin-btn').classList.toggle('hidden', !isAdmin);
+      document.getElementById('btn-anggaran-kelola').classList.toggle('hidden', !isAdmin);
+      document.getElementById('btn-anggaran-kelola').classList.toggle('inline-flex', isAdmin);
+      document.getElementById('btn-gaji-kelola').classList.toggle('hidden', !isAdmin);
+      document.getElementById('btn-gaji-kelola').classList.toggle('inline-flex', isAdmin);
+    }
+
+    // NAVIGATION
+    const BASE_NAV_ITEMS = [
+      { id: 'ringkasan', label: 'Ringkasan', icon: 'layout-dashboard' },
+      { id: 'anggaran', label: 'Anggaran', icon: 'pie-chart' },
+      { id: 'kas', label: 'Kas', icon: 'receipt' },
+      { id: 'gaji', label: 'Upah', icon: 'hard-hat' },
+      { id: 'catatan', label: 'Catatan', icon: 'notebook-pen' }
+    ];
+
+    function renderNavigation() {
+      const desktopItems = currentRole === 'admin'
+        ? [...BASE_NAV_ITEMS, { id: 'admin', label: 'Admin / Master', icon: 'settings' }]
+        : BASE_NAV_ITEMS;
+
+      document.getElementById('desktop-nav').innerHTML = desktopItems.map(item => {
+        const active = currentTab === item.id;
+        return `
+          <button onclick="switchTab('${item.id}')" class="w-full min-h-[48px] px-4 rounded-2xl flex items-center gap-3 font-bold text-sm transition ${
+            active ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'text-slate-600 hover:bg-slate-100'
+          }">
+            <i data-lucide="${item.icon}" class="w-5 h-5 ${active ? 'text-emerald-600' : 'text-slate-400'}"></i>
+            <span>${item.label}</span>
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('mobile-nav').innerHTML = BASE_NAV_ITEMS.map(item => {
+        const active = currentTab === item.id;
+        return `
+          <button onclick="switchTab('${item.id}')" class="flex flex-col items-center justify-center gap-1 transition ${
+            active ? 'text-emerald-700 font-extrabold' : 'text-slate-500 font-medium'
+          }">
+            <div class="px-2.5 py-1 rounded-full ${active ? 'bg-emerald-100' : ''}">
+              <i data-lucide="${item.icon}" class="w-5 h-5"></i>
+            </div>
+            <span class="text-[11px]">${item.label}</span>
+          </button>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    function switchTab(tabId) {
+      currentTab = tabId;
+      ['ringkasan', 'anggaran', 'kas', 'gaji', 'catatan', 'admin'].forEach(id => {
+        document.getElementById(`tab-${id}`).classList.toggle('hidden', id !== tabId);
+      });
+      renderNavigation();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // STATS
+    function calculateStats() {
+      let totalMasuk = 0, totalKeluar = 0;
+      const spentByPos = {};
+      BUDGET_CATEGORIES.forEach(p => spentByPos[p.id] = 0);
+
+      transactions.forEach(t => {
+        if (t.type === 'masuk') totalMasuk += t.amount;
+        else {
+          totalKeluar += t.amount;
+          if (t.posId && spentByPos[t.posId] !== undefined) spentByPos[t.posId] += t.amount;
+        }
+      });
+
+      const totalRab = BUDGET_CATEGORIES.reduce((s, p) => s + p.rencana, 0);
+      return { totalMasuk, totalKeluar, sisaUang: totalMasuk - totalKeluar, totalRab, spentByPos };
+    }
+
+    function renderAll() {
+      initKasPosFilter();
+      renderRingkasanTab();
+      renderAnggaranTab();
+      renderKasTab();
+      renderGajiTab();
+      renderCatatanTab();
+      renderAdminTab();
+      lucide.createIcons();
+    }
+
+    // TAB 1: RINGKASAN
+    function renderRingkasanTab() {
+      const { totalMasuk, totalKeluar, sisaUang, totalRab, spentByPos } = calculateStats();
+      document.getElementById('kpi-sisa-uang').textContent = formatRp(sisaUang);
+      document.getElementById('kpi-total-masuk').textContent = formatRp(totalMasuk);
+      document.getElementById('kpi-total-keluar').textContent = formatRp(totalKeluar);
+      document.getElementById('kpi-total-rab').textContent = formatRp(totalRab);
+
+      const pct = totalRab > 0 ? Math.round((totalKeluar / totalRab) * 100) : 0;
+      document.getElementById('kpi-rab-persen').textContent = `${pct}%`;
+      document.getElementById('kpi-rab-bar').style.width = `${Math.min(100, pct)}%`;
+      const sisaRab = totalRab - totalKeluar;
+      document.getElementById('kpi-sisa-rab').textContent = sisaRab >= 0
+        ? `Sisa rencana: ${formatRp(sisaRab)}` : `Melebihi rencana: ${formatRp(Math.abs(sisaRab))}`;
+
+      const overBudget = BUDGET_CATEGORIES.filter(p => spentByPos[p.id] > p.rencana);
+      const alertBox = document.getElementById('alert-overbudget-container');
+      if (overBudget.length > 0) {
+        alertBox.classList.remove('hidden');
+        alertBox.innerHTML = overBudget.map(p => `
+          <button onclick="openAuditModal('${p.id}')" class="w-full text-left bg-rose-50 hover:bg-rose-100 border-2 border-rose-200 rounded-3xl p-4 flex items-center justify-between gap-3 transition">
+            <div class="flex items-start gap-3">
+              <div class="w-10 h-10 rounded-2xl bg-rose-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+                <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <span class="text-xs font-extrabold uppercase text-rose-700">Perlu Diperhatikan</span>
+                <p class="font-extrabold text-slate-900 text-base">${p.name}</p>
+                <p class="text-sm font-bold text-rose-700 tabular-nums">Melebihi rencana ${formatRp(spentByPos[p.id] - p.rencana)} — Ketuk cek nota</p>
+              </div>
+            </div>
+            <i data-lucide="chevron-right" class="w-6 h-6 text-rose-500 shrink-0"></i>
+          </button>
+        `).join('');
+      } else {
+        alertBox.classList.add('hidden');
+      }
+
+      document.getElementById('recent-transactions-list').innerHTML = transactions.slice(0, 5).map(t => {
+        const isMasuk = t.type === 'masuk';
+        const pos = t.posId ? getPosById(t.posId) : null;
+        return `
+          <div class="py-3.5 flex items-center justify-between gap-3">
+            <div class="flex items-start gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${isMasuk ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-700'}">
+                <i data-lucide="${isMasuk ? 'arrow-down-left' : (pos ? pos.icon : 'shopping-bag')}" class="w-5 h-5"></i>
+              </div>
+              <div class="min-w-0">
+                <p class="font-bold text-slate-900 text-sm sm:text-base truncate">${t.note}</p>
+                <p class="text-xs text-slate-500">${formatDateIndo(t.date)} • ${isMasuk ? 'Uang Masuk' : (pos ? pos.name : 'Pengeluaran')}</p>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <p class="font-extrabold tabular-nums text-sm sm:text-base ${isMasuk ? 'text-emerald-600' : 'text-rose-600'}">
+                ${isMasuk ? '+' : '-'}${formatRp(t.amount)}
+              </p>
+              <span class="text-xs text-slate-400">${t.method}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // TAB 2: ANGGARAN
+    function renderAnggaranTab() {
+      const { spentByPos } = calculateStats();
+      document.getElementById('budget-list').innerHTML = BUDGET_CATEGORIES.map(p => {
+        const terpakai = spentByPos[p.id] || 0;
+        const selisih = p.rencana - terpakai;
+        const ratio = p.rencana > 0 ? terpakai / p.rencana : 0;
+        const pctBar = Math.min(100, Math.round(ratio * 100));
+
+        let barColor = 'bg-emerald-500', badgeClass = 'bg-emerald-100 text-emerald-800', statusLabel = 'Aman';
+        let humanText = `Sisa ${formatRp(selisih)}`, humanColor = 'text-emerald-700', border = 'border-slate-200';
+
+        if (terpakai > p.rencana) {
+          barColor = 'bg-rose-600'; badgeClass = 'bg-rose-100 text-rose-800'; statusLabel = 'Lewat Rencana';
+          humanText = `Melebihi rencana ${formatRp(Math.abs(selisih))}`; humanColor = 'text-rose-700'; border = 'border-rose-300 bg-rose-50/30';
+        } else if (ratio >= 0.9) {
+          barColor = 'bg-amber-500'; badgeClass = 'bg-amber-100 text-amber-800'; statusLabel = selisih === 0 ? 'Pas Rencana' : 'Hampir Habis';
+          humanText = selisih === 0 ? 'Pas sesuai rencana (Sisa Rp 0)' : `Sisa ${formatRp(selisih)}`; humanColor = 'text-amber-700';
+        }
+
+        return `
+          <div onclick="openAuditModal('${p.id}')" class="bg-white rounded-3xl border ${border} p-4 sm:p-5 shadow-sm hover:shadow-md transition cursor-pointer">
+            <div class="flex items-start justify-between gap-3 mb-3">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+                  <i data-lucide="${p.icon}" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <span class="text-xs font-bold text-slate-400">${p.id}</span>
+                  <h3 class="font-extrabold text-slate-900 text-base sm:text-lg leading-snug">${p.name}</h3>
+                </div>
+              </div>
+              <span class="text-xs font-extrabold px-2.5 py-1 rounded-full shrink-0 ${badgeClass}">${statusLabel}</span>
+            </div>
+            <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden mb-2.5">
+              <div class="h-full ${barColor} rounded-full transition-all duration-500" style="width: ${pctBar}%"></div>
+            </div>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-sm">
+              <p class="font-extrabold tabular-nums ${humanColor}">${humanText}</p>
+              <p class="text-slate-500 tabular-nums text-xs sm:text-sm">Terpakai <strong class="text-slate-800">${formatRp(terpakai)}</strong> dari ${formatRp(p.rencana)}</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // TAB 3: KAS
+    function initKasPosFilter() {
+      const select = document.getElementById('kas-pos-filter');
+      const currentVal = select.value || 'semua';
+      select.innerHTML = `<option value="semua">Semua Pos Anggaran</option>` +
+        BUDGET_CATEGORIES.map(p => `<option value="${p.id}">${p.id} - ${p.name}</option>`).join('');
+      select.value = currentVal;
+    }
+
+    function setKasTypeFilter(type) {
+      kasTypeFilter = type;
+      ['semua', 'keluar', 'masuk'].forEach(t => {
+        document.getElementById(`filter-type-${t}`).className = t === type
+          ? 'flex-1 sm:flex-none min-h-[44px] px-4 rounded-xl font-bold text-sm bg-slate-900 text-white transition'
+          : 'flex-1 sm:flex-none min-h-[44px] px-4 rounded-xl font-bold text-sm bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+      });
+      renderKasTab();
+    }
+
+    function renderKasTab() {
+      const query = (document.getElementById('kas-search').value || '').toLowerCase();
+      const posFilter = document.getElementById('kas-pos-filter').value;
+      const filtered = transactions.filter(t => {
+        if (kasTypeFilter !== 'semua' && t.type !== kasTypeFilter) return false;
+        if (posFilter !== 'semua' && t.posId !== posFilter) return false;
+        if (query) {
+          const pos = t.posId ? getPosById(t.posId) : null;
+          if (!`${t.note} ${t.shop} ${t.method} ${pos ? pos.name : ''}`.toLowerCase().includes(query)) return false;
+        }
+        return true;
+      });
+
+      const list = document.getElementById('kas-transactions-list');
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="bg-white rounded-3xl border border-slate-200 p-8 text-center text-slate-500 font-bold">Tidak ada catatan yang cocok.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(t => {
+        const isMasuk = t.type === 'masuk';
+        const pos = t.posId ? getPosById(t.posId) : null;
+        return `
+          <div class="bg-white rounded-3xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-start gap-3.5 min-w-0">
+              <div class="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${isMasuk ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-50 text-rose-600'}">
+                <i data-lucide="${isMasuk ? 'arrow-down-left' : (pos ? pos.icon : 'shopping-bag')}" class="w-5 h-5"></i>
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-xs font-bold px-2.5 py-0.5 rounded-lg ${isMasuk ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'}">
+                    ${isMasuk ? 'Uang Masuk' : (pos ? `${pos.id} • ${pos.name}` : 'Pengeluaran')}
+                  </span>
+                  <span class="text-xs text-slate-500">${formatDateIndo(t.date)}</span>
+                </div>
+                <p class="font-bold text-slate-900 text-base mt-1">${t.note}</p>
+                <p class="text-sm text-slate-500 mt-0.5">${t.shop || '-'} • <span class="font-semibold text-slate-700">${t.method}</span></p>
+              </div>
+            </div>
+            <div class="flex items-center justify-between sm:justify-end gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 shrink-0">
+              <p class="font-extrabold tabular-nums text-lg ${isMasuk ? 'text-emerald-600' : 'text-rose-600'}">
+                ${isMasuk ? '+' : '-'}${formatRp(t.amount)}
+              </p>
+              <div class="flex items-center gap-1.5">
+                ${t.hasPhoto ? `<button onclick="openPhotoViewer('${t.photoUrl}', '${t.note.replace(/'/g, "\\'")}')" class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center border border-emerald-200"><i data-lucide="camera" class="w-5 h-5"></i></button>` : ''}
+                <button onclick="openDeleteModal('${t.id}')" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-600 flex items-center justify-center"><i data-lucide="trash-2" class="w-5 h-5"></i></button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    // TAB 4: GAJI TUKANG DINAMIS
+    function renderGajiTab() {
+      const rowsEl = document.getElementById('gaji-dynamic-rows');
+      rowsEl.innerHTML = MASTER_WAGE_ROLES.map(w => `
+        <div class="flex items-center justify-between gap-3 py-3">
+          <div>
+            <p class="font-bold text-slate-900 text-base">${w.name}</p>
+            <p class="text-sm text-slate-500 tabular-nums">${formatRp(w.rate)} / ${w.unit}</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <button onclick="adjustWageQty('${w.id}', -1)" class="w-11 h-11 rounded-2xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-800 font-bold text-xl border border-slate-300">−</button>
+            <div class="w-14 text-center">
+              <span class="text-xl font-extrabold tabular-nums">${w.qty}</span>
+              <span class="block text-xs text-slate-500 font-medium">${w.unit}</span>
+            </div>
+            <button onclick="adjustWageQty('${w.id}', 1)" class="w-11 h-11 rounded-2xl bg-emerald-100 hover:bg-emerald-200 flex items-center justify-center text-emerald-800 font-bold text-xl border border-emerald-300">+</button>
+          </div>
+        </div>
+      `).join('');
+
+      const total = MASTER_WAGE_ROLES.reduce((s, w) => s + (w.rate * w.qty), 0);
+      const summary = MASTER_WAGE_ROLES.filter(w => w.qty > 0).map(w => `${w.qty} ${w.name}`).join(', ') || 'Belum ada yang dipilih';
+      document.getElementById('gaji-total-nominal').textContent = formatRp(total);
+      document.getElementById('gaji-rincian-teks').textContent = summary;
+
+      const gajiList = transactions.filter(t => t.posId === 'P09' && t.type === 'keluar');
+      document.getElementById('gaji-history-list').innerHTML = gajiList.map(t => `
+        <div class="py-3.5 flex items-center justify-between gap-3">
+          <div>
+            <p class="font-bold text-slate-900 text-base">${t.note}</p>
+            <p class="text-xs sm:text-sm text-slate-500">${formatDateIndo(t.date)} • ${t.method}</p>
+          </div>
+          <p class="font-extrabold text-rose-600 tabular-nums text-base shrink-0">-${formatRp(t.amount)}</p>
+        </div>
+      `).join('');
+    }
+
+    function adjustWageQty(id, delta) {
+      const role = MASTER_WAGE_ROLES.find(w => w.id === id);
+      if (!role) return;
+      role.qty = Math.max(0, role.qty + delta);
+      renderGajiTab();
+    }
+
+    function simpanGajiMingguan() {
+      const total = MASTER_WAGE_ROLES.reduce((s, w) => s + (w.rate * w.qty), 0);
+      if (total <= 0) {
+        showToast('Jumlah gaji masih Rp 0.');
+        return;
+      }
+      const summary = MASTER_WAGE_ROLES.filter(w => w.qty > 0).map(w => `${w.qty} ${w.name}`).join(', ');
+      transactions.unshift({
+        id: 'T' + Date.now(),
+        date: new Date().toISOString().split('T')[0],
+        type: 'keluar',
+        posId: 'P09',
+        amount: total,
+        note: `Gaji Sabtu (${summary})`,
+        shop: 'Tim Tukang',
+        method: 'Tunai',
+        hasPhoto: false,
+        photoUrl: ''
+      });
+      renderAll();
+      showToast(`Gaji ${formatRp(total)} berhasil dicatat!`);
+    }
+
+    // TAB 5: CATATAN LAPANGAN
+    function renderCatatanTab() {
+      const q = (document.getElementById('note-search').value || '').toLowerCase();
+      const filtered = projectNotes.filter(n => {
+        if (!q) return true;
+        const text = `${n.title} ${n.items.map(i => i.text).join(' ')}`.toLowerCase();
+        return text.includes(q);
+      });
+
+      const list = document.getElementById('notes-list');
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="bg-white rounded-3xl border border-slate-200 p-8 text-center text-slate-500 font-bold">Catatan tidak ditemukan.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(n => {
+        const pos = n.posId ? getPosById(n.posId) : null;
+        return `
+          <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-3.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap mb-1">
+                  ${pos ? `<span class="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-700">${pos.name}</span>` : ''}
+                  <span class="text-xs font-bold px-2.5 py-0.5 rounded-lg ${n.source === 'scan_foto' ? 'bg-indigo-50 text-indigo-700' : 'bg-emerald-50 text-emerald-700'}">
+                    ${n.source === 'scan_foto' ? '📷 Hasil Scan Foto' : '✍️ Tulis Manual'}
+                  </span>
+                </div>
+                <h3 class="text-lg font-extrabold text-slate-900">${n.title}</h3>
+              </div>
+              <button onclick="shareNoteWA('${n.id}')" class="min-h-[40px] px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center gap-1.5 shrink-0 border border-emerald-200">
+                <i data-lucide="share-2" class="w-4 h-4"></i> WA Mandor
+              </button>
+            </div>
+
+            <div class="space-y-2">
+              ${n.items.map((item, idx) => `
+                <label class="flex items-start gap-3 p-2.5 rounded-2xl hover:bg-slate-50 cursor-pointer border border-transparent hover:border-slate-100">
+                  <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleNoteItem('${n.id}', ${idx})" class="w-5 h-5 mt-0.5 rounded accent-emerald-600 shrink-0 cursor-pointer">
+                  <span class="text-sm sm:text-base leading-snug ${item.done ? 'line-through text-slate-400' : 'text-slate-800 font-medium'}">${item.text}</span>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function toggleNoteItem(noteId, idx) {
+      const note = projectNotes.find(n => n.id === noteId);
+      if (note && note.items[idx]) {
+        note.items[idx].done = !note.items[idx].done;
+        renderCatatanTab();
+      }
+    }
+
+    function shareNoteWA(noteId) {
+      const note = projectNotes.find(n => n.id === noteId);
+      if (!note) return;
+      const lines = note.items.map(i => `${i.done ? '✅' : '▫️'} ${i.text}`).join('\n');
+      const msg = `*${note.title}*\n\n${lines}`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    function openNoteModal(mode) {
+      document.getElementById('modal-note').classList.remove('hidden');
+      document.getElementById('note-title-input').value = '';
+      document.getElementById('note-content-input').value = '';
+      document.getElementById('note-photo-input').value = '';
+      document.getElementById('note-ocr-status').textContent = 'AI akan otomatis membaca tulisan tangan menjadi poin rapi yang bisa diedit.';
+      document.getElementById('note-scan-box').classList.toggle('hidden', mode !== 'scan');
+      document.getElementById('modal-note-title').textContent = mode === 'scan' ? 'Foto Kertas → Jadi Teks' : 'Tulis Catatan Manual';
+
+      const posSelect = document.getElementById('note-pos-select');
+      posSelect.innerHTML = `<option value="">Umum / Tanpa Pos Khusus</option>` +
+        BUDGET_CATEGORIES.map(p => `<option value="${p.id}">${p.id} - ${p.name}</option>`).join('');
+      lucide.createIcons();
+    }
+
+    function closeNoteModal() {
+      document.getElementById('modal-note').classList.add('hidden');
+    }
+
+    function simulateAiOcr(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const status = document.getElementById('note-ocr-status');
+      status.textContent = '⏳ Sedang membaca tulisan tangan dengan AI Vision...';
+      setTimeout(() => {
+        document.getElementById('note-title-input').value = 'Catatan Pengecekan Lapangan (Hasil Scan)';
+        document.getElementById('note-pos-select').value = 'P07';
+        document.getElementById('note-content-input').value =
+          'Pastikan tinggi saklar sejajar gagang pintu (110-120 cm)\nGunakan pipa conduit untuk semua jalur kabel listrik\nCek kemiringan lantai kamar mandi sebelum nat';
+        status.textContent = '✅ Berhasil dibaca! Silakan koreksi teks di bawah jika perlu, lalu klik Simpan.';
+      }, 900);
+    }
+
+    function saveNote() {
+      const title = document.getElementById('note-title-input').value.trim();
+      const rawContent = document.getElementById('note-content-input').value.trim();
+      if (!title || !rawContent) {
+        showToast('Judul dan isi catatan harus diisi.');
+        return;
+      }
+      const items = rawContent.split('\n').map(l => l.trim()).filter(Boolean).map(text => ({ text, done: false }));
+      const isScan = !document.getElementById('note-scan-box').classList.contains('hidden');
+      projectNotes.unshift({
+        id: 'N' + Date.now(),
+        date: new Date().toISOString().split('T')[0],
+        title,
+        posId: document.getElementById('note-pos-select').value || null,
+        source: isScan ? 'scan_foto' : 'manual',
+        items
+      });
+      closeNoteModal();
+      renderCatatanTab();
+      showToast('Catatan lapangan berhasil disimpan!');
+    }
+
+    // TAB 6: ADMIN / MASTER
+    function renderAdminTab() {
+      document.getElementById('admin-pos-list').innerHTML = BUDGET_CATEGORIES.map(p => `
+        <div class="py-3 flex items-center justify-between gap-3">
+          <div>
+            <p class="font-bold text-slate-900">${p.id} • ${p.name}</p>
+            <p class="text-xs text-slate-500 tabular-nums">Rencana: ${formatRp(p.rencana)}</p>
+          </div>
+          <button onclick="deleteAdminPos('${p.id}')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold">Hapus</button>
+        </div>
+      `).join('');
+
+      document.getElementById('admin-wage-list').innerHTML = MASTER_WAGE_ROLES.map(w => `
+        <div class="py-3 flex items-center justify-between gap-3">
+          <div>
+            <p class="font-bold text-slate-900">${w.name}</p>
+            <p class="text-xs text-slate-500 tabular-nums">${formatRp(w.rate)} / ${w.unit}</p>
+          </div>
+          <button onclick="deleteAdminWage('${w.id}')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold">Hapus</button>
+        </div>
+      `).join('');
+    }
+
+    function openAdminPosModal() { document.getElementById('modal-admin-pos').classList.remove('hidden'); }
+    function closeAdminPosModal() { document.getElementById('modal-admin-pos').classList.add('hidden'); }
+    function saveAdminPos() {
+      const name = document.getElementById('admin-pos-name').value.trim();
+      const budget = parseInt(document.getElementById('admin-pos-budget').value.replace(/\D/g, ''), 10);
+      if (!name || !budget) return showToast('Nama pos dan budget wajib diisi.');
+      const nextNum = String(BUDGET_CATEGORIES.length + 1).padStart(2, '0');
+      BUDGET_CATEGORIES.push({ id: `P${nextNum}`, name, icon: 'folder', rencana: budget, rincian: ['Pos ditambahkan oleh Admin'] });
+      document.getElementById('admin-pos-name').value = '';
+      document.getElementById('admin-pos-budget').value = '';
+      closeAdminPosModal();
+      renderAll();
+      showToast(`Pos "${name}" ditambahkan!`);
+    }
+    function deleteAdminPos(id) {
+      BUDGET_CATEGORIES = BUDGET_CATEGORIES.filter(p => p.id !== id);
+      renderAll();
+      showToast('Pos anggaran dihapus.');
+    }
+
+    function openAdminWageModal() { document.getElementById('modal-admin-wage').classList.remove('hidden'); }
+    function closeAdminWageModal() { document.getElementById('modal-admin-wage').classList.add('hidden'); }
+    function saveAdminWage() {
+      const name = document.getElementById('admin-wage-name').value.trim();
+      const rate = parseInt(document.getElementById('admin-wage-rate').value.replace(/\D/g, ''), 10);
+      const unit = document.getElementById('admin-wage-unit').value;
+      if (!name || !rate) return showToast('Nama peran dan tarif wajib diisi.');
+      MASTER_WAGE_ROLES.push({ id: 'W' + Date.now(), name, rate, unit, qty: 1 });
+      document.getElementById('admin-wage-name').value = '';
+      document.getElementById('admin-wage-rate').value = '';
+      closeAdminWageModal();
+      renderAll();
+      showToast(`Jenis upah "${name}" ditambahkan!`);
+    }
+    function deleteAdminWage(id) {
+      MASTER_WAGE_ROLES = MASTER_WAGE_ROLES.filter(w => w.id !== id);
+      renderAll();
+      showToast('Jenis upah dihapus.');
+    }
+
+    // MODAL INPUT KAS
+    function openInputModal(type) {
+      modalInputType = type;
+      const isMasuk = type === 'masuk';
+      document.getElementById('modal-input').classList.remove('hidden');
+      document.getElementById('input-nominal').value = '';
+      document.getElementById('input-catatan').value = '';
+      clearPhoto();
+
+      document.getElementById('modal-input-header').className = `px-5 py-4 flex items-center justify-between border-b border-slate-100 ${isMasuk ? 'bg-emerald-50' : 'bg-rose-50'}`;
+      document.getElementById('modal-input-title').textContent = isMasuk ? 'Catat Uang Masuk' : 'Catat Pengeluaran';
+      document.getElementById('btn-simpan-transaksi').className = `w-full min-h-[56px] rounded-2xl ${isMasuk ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'} text-white font-bold text-lg flex items-center justify-center gap-2 shadow-md`;
+      document.getElementById('input-pos-section').classList.toggle('hidden', isMasuk);
+      document.getElementById('quick-chips-wrap').classList.toggle('hidden', isMasuk);
+
+      renderPosGrid();
+      renderPaymentPills();
+      lucide.createIcons();
+    }
+
+    function closeInputModal() { document.getElementById('modal-input').classList.add('hidden'); }
+    function renderPosGrid() {
+      document.getElementById('input-pos-grid').innerHTML = BUDGET_CATEGORIES.map(p => {
+        const active = selectedPosId === p.id;
+        return `
+          <button type="button" onclick="selectedPosId='${p.id}';renderPosGrid()" class="min-h-[54px] p-2.5 rounded-2xl border-2 text-left flex items-center gap-2 transition ${
+            active ? 'border-emerald-600 bg-emerald-50 text-emerald-900' : 'border-slate-200 bg-white text-slate-700'
+          }">
+            <div class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${active ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'}">
+              <i data-lucide="${p.icon}" class="w-4 h-4"></i>
+            </div>
+            <span class="text-xs font-bold leading-tight">${p.name}</span>
+          </button>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function renderPaymentPills() {
+      document.getElementById('payment-pills').innerHTML = ['Tunai', 'Transfer', 'QRIS', 'Debit'].map(m => `
+        <button type="button" onclick="selectedPayment='${m}';renderPaymentPills()" class="min-h-[44px] rounded-xl font-bold text-sm border-2 ${
+          selectedPayment === m ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700'
+        }">${m}</button>
+      `).join('');
+    }
+
+    function formatNominalInput(el) {
+      const digits = el.value.replace(/\D/g, '');
+      el.value = digits ? parseInt(digits, 10).toLocaleString('id-ID') : '';
+    }
+    function appendChip(word) {
+      const input = document.getElementById('input-catatan');
+      input.value = input.value.trim() ? `${input.value.trim()}, ${word}` : word;
+    }
+    function handlePhotoUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        uploadedPhotoDataUrl = ev.target.result;
+        document.getElementById('foto-preview-img').src = uploadedPhotoDataUrl;
+        document.getElementById('foto-preview-box').classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+    function clearPhoto() {
+      uploadedPhotoDataUrl = '';
+      document.getElementById('input-foto-file').value = '';
+      document.getElementById('foto-preview-box').classList.add('hidden');
+    }
+    function submitTransaction() {
+      const amount = parseInt(document.getElementById('input-nominal').value.replace(/\D/g, ''), 10);
+      if (!amount) return showToast('Nominal uang harus diisi.');
+      const pos = getPosById(selectedPosId);
+      const note = document.getElementById('input-catatan').value.trim() || (modalInputType === 'masuk' ? 'Uang Masuk' : `Belanja ${pos ? pos.name : ''}`);
+      transactions.unshift({
+        id: 'T' + Date.now(),
+        date: new Date().toISOString().split('T')[0],
+        type: modalInputType,
+        posId: modalInputType === 'masuk' ? null : selectedPosId,
+        amount, note, shop: 'Catatan Lapangan', method: selectedPayment,
+        hasPhoto: Boolean(uploadedPhotoDataUrl), photoUrl: uploadedPhotoDataUrl
+      });
+      closeInputModal();
+      renderAll();
+      showToast('Catatan kas berhasil disimpan!');
+    }
+
+    // AUDIT, DELETE, PHOTO, TOAST
+    function openAuditModal(posId) {
+      const pos = getPosById(posId);
+      const { spentByPos } = calculateStats();
+      const terpakai = spentByPos[posId] || 0;
+      const selisih = pos.rencana - terpakai;
+
+      document.getElementById('audit-pos-code').textContent = pos.id;
+      document.getElementById('audit-pos-name').textContent = pos.name;
+      document.getElementById('audit-pos-rencana').textContent = formatRp(pos.rencana);
+      document.getElementById('audit-pos-terpakai').textContent = formatRp(terpakai);
+      const statusEl = document.getElementById('audit-pos-status-text');
+      statusEl.textContent = terpakai > pos.rencana ? `Melebihi rencana ${formatRp(Math.abs(selisih))}` : `Sisa anggaran ${formatRp(selisih)}`;
+      statusEl.className = `text-sm font-bold mt-1 ${terpakai > pos.rencana ? 'text-rose-600' : 'text-emerald-700'}`;
+
+      const posTxs = transactions.filter(t => t.posId === posId && t.type === 'keluar');
+      document.getElementById('audit-content-riwayat').innerHTML = posTxs.length ? posTxs.map(t => `
+        <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
+          <div>
+            <p class="font-bold text-slate-900 text-sm">${t.note}</p>
+            <p class="text-xs text-slate-500">${formatDateIndo(t.date)} • ${t.method}</p>
+          </div>
+          <p class="font-extrabold text-rose-600 tabular-nums text-sm shrink-0">-${formatRp(t.amount)}</p>
+        </div>
+      `).join('') : '<p class="text-slate-500 text-sm text-center py-4">Belum ada belanja.</p>';
+
+      document.getElementById('audit-content-rincian').innerHTML = pos.rincian.map(r => `
+        <div class="p-3 rounded-2xl border border-slate-200 bg-white flex items-start gap-2 text-sm font-medium">
+          <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i><span>${r}</span>
+        </div>
+      `).join('');
+
+      switchAuditTab('riwayat');
+      document.getElementById('modal-audit').classList.remove('hidden');
+      lucide.createIcons();
+    }
+    function switchAuditTab(tab) {
+      const isR = tab === 'riwayat';
+      document.getElementById('audit-content-riwayat').classList.toggle('hidden', !isR);
+      document.getElementById('audit-content-rincian').classList.toggle('hidden', isR);
+      document.getElementById('audit-tab-riwayat').className = isR ? 'flex-1 pb-3 text-sm font-bold border-b-2 border-emerald-600 text-emerald-700' : 'flex-1 pb-3 text-sm font-bold border-b-2 border-transparent text-slate-500';
+      document.getElementById('audit-tab-rincian').className = !isR ? 'flex-1 pb-3 text-sm font-bold border-b-2 border-emerald-600 text-emerald-700' : 'flex-1 pb-3 text-sm font-bold border-b-2 border-transparent text-slate-500';
+    }
+    function closeAuditModal() { document.getElementById('modal-audit').classList.add('hidden'); }
+
+    function openDeleteModal(id) {
+      deleteTargetId = id;
+      const tx = transactions.find(t => t.id === id);
+      if (tx) document.getElementById('delete-item-desc').textContent = `"${tx.note}" (${formatRp(tx.amount)}) akan dihapus.`;
+      document.getElementById('modal-delete').classList.remove('hidden');
+    }
+    function closeDeleteModal() { document.getElementById('modal-delete').classList.add('hidden'); }
+    function confirmDeleteTransaction() {
+      transactions = transactions.filter(t => t.id !== deleteTargetId);
+      closeDeleteModal();
+      renderAll();
+      showToast('Catatan dihapus.');
+    }
+
+    function openPhotoViewer(url, title) {
+      document.getElementById('photo-viewer-img').src = url || SAMPLE_RECEIPT_IMG;
+      document.getElementById('photo-viewer-title').textContent = title || 'Foto Nota';
+      document.getElementById('modal-photo-viewer').classList.remove('hidden');
+    }
+    function closePhotoViewer() { document.getElementById('modal-photo-viewer').classList.add('hidden'); }
+
+    let toastTimer;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-message').textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderRoleUI();
+      setKasTypeFilter('semua');
+      renderNavigation();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
