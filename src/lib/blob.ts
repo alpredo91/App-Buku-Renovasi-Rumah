@@ -24,13 +24,13 @@ export async function uploadImageToBlob(
   const pathname = `${folder}/${Date.now()}-${safeName}`;
 
   const blob = await put(pathname, file, {
-    access: 'private' as unknown as 'public',
+    access: 'public',
     addRandomSuffix: true,
     contentType: file.type || 'image/jpeg',
     token: process.env.BLOB_READ_WRITE_TOKEN,
   });
 
-  return `/api/blob?url=${encodeURIComponent(blob.url)}`;
+  return blob.url;
 }
 
 export async function deleteBlobIfExists(url: string | null | undefined) {
