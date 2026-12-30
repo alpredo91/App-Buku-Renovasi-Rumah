@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import * as XLSX from 'xlsx';
 import { asc, desc } from 'drizzle-orm';
 import { db } from '@/db';
-import { posAnggaran, transaksiKas } from '@/db/schema';
+import { posAnggaran, transaksiItem, transaksiKas } from '@/db/schema';
 import { getSession } from '@/lib/auth';
 import {
   calculateCashSummary,
@@ -24,9 +24,10 @@ export async function GET(request: NextRequest) {
 
   const format = request.nextUrl.searchParams.get('format') === 'csv' ? 'csv' : 'xlsx';
 
-  const [posList, txList] = await Promise.all([
+  const [posList, txList, itemList] = await Promise.all([
     db.select().from(posAnggaran).orderBy(asc(posAnggaran.urutan), asc(posAnggaran.id)),
     db.select().from(transaksiKas).orderBy(desc(transaksiKas.tanggal), desc(transaksiKas.id)),
+    db.select().from(transaksiItem).orderBy(asc(transaksiItem.id)),
   ]);
 
   const posMap = new Map(posList.map((p) => [p.id, p]));
@@ -62,12 +63,30 @@ export async function GET(request: NextRequest) {
     };
   });
 
+  const txMap = new Map(txList.map((tx) => [tx.id, tx]));
+  const itemRows = itemList.map((item) => {
+    const tx = txMap.get(item.transaksiKasId);
+    const pos = tx?.posAnggaranId ? posMap.get(tx.posAnggaranId) : null;
+    return {
+      Tanggal: tx?.tanggal ?? '-',
+      'Nama Pos': pos ? pos.nama : '-',
+      'Toko / Penerima': tx?.tokoPenerima ?? '-',
+      'Nama Barang': item.namaBarang,
+      Qty: Number(item.qty),
+      Satuan: item.satuan,
+      'Harga Satuan (Rp)': item.hargaSatuan,
+      'Subtotal (Rp)': item.subtotal,
+    };
+  });
+
   const workbook = XLSX.utils.book_new();
   const wsKas = XLSX.utils.json_to_sheet(kasRows);
   const wsAnggaran = XLSX.utils.json_to_sheet(anggaranRows);
+  const wsItems = XLSX.utils.json_to_sheet(itemRows);
 
   XLSX.utils.book_append_sheet(workbook, wsKas, 'Kas_Harian');
   XLSX.utils.book_append_sheet(workbook, wsAnggaran, 'Rekap_Anggaran');
+  XLSX.utils.book_append_sheet(workbook, wsItems, 'Rincian_Item');
 
   const dateTag = new Date().toISOString().slice(0, 10);
 

@@ -5,6 +5,7 @@ import { X, CheckCircle2, Camera, Plus, Trash2 } from 'lucide-react';
 import type {
   PosAnggaranRow,
   RabRincianAuditRow,
+  TransaksiItemRow,
   TransaksiKasRow,
 } from '@/db/schema';
 import { evaluatePosRealization } from '@/lib/finance';
@@ -17,7 +18,7 @@ import {
 interface ModalAuditPosProps {
   pos: PosAnggaranRow | null;
   spent: number;
-  transactions: TransaksiKasRow[];
+  transactions: (TransaksiKasRow & { items?: TransaksiItemRow[] })[];
   rincianList: RabRincianAuditRow[];
   isAdmin: boolean;
   onClose: () => void;
@@ -185,6 +186,24 @@ export function ModalAuditPos({
                         {formatTanggalIndo(t.tanggal)} •{' '}
                         {t.tokoPenerima || '-'} • {t.caraBayar}
                       </p>
+                      {t.items && t.items.length > 0 && (
+                        <ul className="mt-2 space-y-1 border-t border-slate-200 pt-2">
+                          {t.items.map((item) => (
+                            <li
+                              key={item.id}
+                              className="text-xs text-slate-700 flex items-center justify-between gap-2"
+                            >
+                              <span className="truncate">
+                                • {item.namaBarang} ({item.qty} {item.satuan} @{' '}
+                                {formatRupiah(item.hargaSatuan)})
+                              </span>
+                              <span className="font-semibold tabular-nums shrink-0">
+                                {formatRupiah(item.subtotal)}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <p className="font-extrabold text-rose-600 tabular-nums text-sm sm:text-base">

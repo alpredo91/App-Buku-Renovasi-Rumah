@@ -25,6 +25,24 @@ interface ModalInputKasProps {
   onError: (msg: string) => void;
 }
 
+interface ExpenseItemDraft {
+  id: string;
+  namaBarang: string;
+  qty: string;
+  satuan: string;
+  hargaSatuanText: string;
+}
+
+function createEmptyItem(): ExpenseItemDraft {
+  return {
+    id: Math.random().toString(36).slice(2, 9),
+    namaBarang: '',
+    qty: '1',
+    satuan: 'pcs',
+    hargaSatuanText: '',
+  };
+}
+
 const PAYMENT_METHODS = ['Tunai', 'Transfer', 'QRIS', 'Debit'] as const;
 const QUICK_CHIPS = ['Semen', 'Pasir', 'Keramik', 'Kopi & Gorengan'] as const;
 
@@ -47,6 +65,9 @@ export function ModalInputKas({
     defaultPosId
   );
   const [uraian, setUraian] = useState('');
+  const [items, setItems] = useState<ExpenseItemDraft[]>(() => [
+    createEmptyItem(),
+  ]);
   const [tokoPenerima, setTokoPenerima] = useState('');
   const [caraBayar, setCaraBayar] = useState<string>('Tunai');
   const [compressedFile, setCompressedFile] = useState<File | null>(null);
@@ -58,6 +79,43 @@ export function ModalInputKas({
 
   const isMasuk = type === 'pemasukan';
   const effectivePosId = selectedPosId ?? defaultPosId;
+
+  const parsedItems = items
+    .map((item) => {
+      const qty = Number.parseFloat(item.qty.replace(',', '.')) || 0;
+      const hargaSatuan = parseRupiahInput(item.hargaSatuanText);
+      const subtotal = Math.round(qty * hargaSatuan);
+      return {
+        ...item,
+        qtyNum: qty,
+        hargaSatuan,
+        subtotal,
+      };
+    })
+    .filter((i) => i.namaBarang.trim().length > 0 && i.qtyNum > 0);
+
+  const itemsTotal = parsedItems.reduce((sum, i) => sum + i.subtotal, 0);
+  const useItemsTotal = !isMasuk && parsedItems.length > 0 && itemsTotal > 0;
+
+  function updateItem(
+    id: string,
+    field: keyof Omit<ExpenseItemDraft, 'id'>,
+    value: string
+  ) {
+    setItems((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, [field]: value } : item))
+    );
+  }
+
+  function addItemRow() {
+    setItems((prev) => [...prev, createEmptyItem()]);
+  }
+
+  function removeItemRow(id: string) {
+    setItems((prev) =>
+      prev.length > 1 ? prev.filter((item) => item.id !== id) : prev
+    );
+  }
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -85,9 +143,9 @@ export function ModalInputKas({
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const amount = parseRupiahInput(nominalText);
+    const amount = useItemsTotal ? itemsTotal : parseRupiahInput(nominalText);
     if (!amount) {
-      onError('Nominal uang harus diisi.');
+      onError('Nominal uang atau rincian barang harus diisi.');
       return;
     }
 
@@ -97,6 +155,19 @@ export function ModalInputKas({
     fd.set('tanggal', tanggal);
     if (!isMasuk && effectivePosId) {
       fd.set('posAnggaranId', String(effectivePosId));
+    }
+    if (!isMasuk && parsedItems.length > 0) {
+      fd.set(
+        'itemsJson',
+        JSON.stringify(
+          parsedItems.map((i) => ({
+            namaBarang: i.namaBarang.trim(),
+            qty: i.qtyNum,
+            satuan: i.satuan.trim() || 'pcs',
+            hargaSatuan: i.hargaSatuan,
+          }))
+        )
+      );
     }
     fd.set('uraian', uraian);
     fd.set('tokoPenerima', tokoPenerima);
@@ -110,6 +181,7 @@ export function ModalInputKas({
       if (res.ok) {
         setNominalText('');
         setUraian('');
+        setItems([createEmptyItem()]);
         setTokoPenerima('');
         clearPhoto();
         onSuccess(res.message ?? 'Catatan kas berhasil disimpan!');
@@ -163,12 +235,130 @@ export function ModalInputKas({
         </div>
 
         <div className="p-5 overflow-y-auto space-y-5 flex-1">
+          {!isMasuk && (
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <label className="block text-sm font-bold text-slate-700">
+                  Daftar Barang & Kuantiti
+                </label>
+                <span className="text-xs font-semibold text-slate-500">
+                  Total terhitung otomatis
+                </span>
+              </div>
+
+              <div className="space-y-2.5">
+                {items.map((item, idx) => {
+                  const qty = Number.parseFloat(item.qty.replace(',', '.')) || 0;
+                  const harga = parseRupiahInput(item.hargaSatuanText);
+                  const sub = Math.round(qty * harga);
+                  return (
+                    <div
+                      key={item.id}
+                      className="rounded-2xl border border-slate-200 bg-slate-50 p-3 space-y-2.5"
+                    >
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={item.namaBarang}
+                          onChange={(e) =>
+                            updateItem(item.id, 'namaBarang', e.target.value)
+                          }
+                          placeholder={`Nama barang #${idx + 1} (mis. Kayu 3x5)`}
+                          className="flex-1 min-h-[44px] px-3 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-900 focus:border-emerald-500 outline-none"
+                        />
+                        {items.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => removeItemRow(item.id)}
+                            aria-label="Hapus barang"
+                            className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 flex items-center justify-center shrink-0 cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-12 gap-2 items-center">
+                        <div className="col-span-3">
+                          <label className="block text-[11px] font-bold text-slate-500 mb-0.5">
+                            Qty
+                          </label>
+                          <input
+                            type="text"
+                            inputMode="decimal"
+                            value={item.qty}
+                            onChange={(e) =>
+                              updateItem(item.id, 'qty', e.target.value)
+                            }
+                            placeholder="1"
+                            className="w-full min-h-[42px] px-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold text-center tabular-nums focus:border-emerald-500 outline-none"
+                          />
+                        </div>
+                        <div className="col-span-3">
+                          <label className="block text-[11px] font-bold text-slate-500 mb-0.5">
+                            Satuan
+                          </label>
+                          <input
+                            type="text"
+                            value={item.satuan}
+                            onChange={(e) =>
+                              updateItem(item.id, 'satuan', e.target.value)
+                            }
+                            placeholder="pcs"
+                            className="w-full min-h-[42px] px-2.5 rounded-xl border border-slate-300 bg-white text-sm font-medium text-center focus:border-emerald-500 outline-none"
+                          />
+                        </div>
+                        <div className="col-span-6">
+                          <label className="block text-[11px] font-bold text-slate-500 mb-0.5">
+                            Harga Satuan (Rp)
+                          </label>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            value={item.hargaSatuanText}
+                            onChange={(e) =>
+                              updateItem(
+                                item.id,
+                                'hargaSatuanText',
+                                formatNumberInput(e.target.value)
+                              )
+                            }
+                            placeholder="0"
+                            className="w-full min-h-[42px] px-3 rounded-xl border border-slate-300 bg-white text-sm font-bold text-right tabular-nums focus:border-emerald-500 outline-none"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex justify-end text-xs font-bold text-slate-600">
+                        Subtotal:{' '}
+                        <span className="ml-1 text-slate-900 tabular-nums">
+                          Rp {formatNumberInput(String(sub))}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                onClick={addItemRow}
+                className="w-full min-h-[46px] rounded-2xl border-2 border-dashed border-emerald-300 bg-emerald-50/50 hover:bg-emerald-50 text-emerald-700 font-bold text-sm flex items-center justify-center gap-1.5 transition cursor-pointer"
+              >
+                <PlusCircle className="w-4 h-4" />
+                Tambah Barang
+              </button>
+            </div>
+          )}
+
           <div>
             <label
               htmlFor="input-nominal"
               className="block text-sm font-bold text-slate-700 mb-1.5"
             >
-              Berapa Uangnya? (Rupiah)
+              {useItemsTotal
+                ? 'Total Pengeluaran (Otomatis)'
+                : 'Berapa Uangnya? (Rupiah)'}
             </label>
             <div className="relative flex items-center">
               <span className="absolute left-4 text-xl font-extrabold text-slate-400">
@@ -178,12 +368,21 @@ export function ModalInputKas({
                 id="input-nominal"
                 type="text"
                 inputMode="numeric"
-                value={nominalText}
+                readOnly={useItemsTotal}
+                value={
+                  useItemsTotal
+                    ? formatNumberInput(String(itemsTotal))
+                    : nominalText
+                }
                 onChange={(e) =>
                   setNominalText(formatNumberInput(e.target.value))
                 }
                 placeholder="0"
-                className="w-full min-h-[64px] pl-14 pr-4 rounded-2xl border-2 border-slate-300 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100 outline-none text-[28px] font-extrabold tabular-nums text-slate-900 bg-slate-50 focus:bg-white transition"
+                className={`w-full min-h-[64px] pl-14 pr-4 rounded-2xl border-2 outline-none text-[28px] font-extrabold tabular-nums transition ${
+                  useItemsTotal
+                    ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+                    : 'border-slate-300 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100 text-slate-900 bg-slate-50 focus:bg-white'
+                }`}
               />
             </div>
           </div>

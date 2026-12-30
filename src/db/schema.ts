@@ -83,6 +83,18 @@ export const transaksiKas = pgTable('transaksi_kas', {
     .defaultNow(),
 });
 
+export const transaksiItem = pgTable('transaksi_item', {
+  id: serial('id').primaryKey(),
+  transaksiKasId: integer('transaksi_kas_id')
+    .notNull()
+    .references(() => transaksiKas.id, { onDelete: 'cascade' }),
+  namaBarang: text('nama_barang').notNull(),
+  qty: numeric('qty', { precision: 12, scale: 2 }).notNull().default('1'),
+  satuan: text('satuan').notNull().default('pcs'),
+  hargaSatuan: bigint('harga_satuan', { mode: 'number' }).notNull(),
+  subtotal: bigint('subtotal', { mode: 'number' }).notNull(),
+});
+
 export const catatanProyek = pgTable('catatan_proyek', {
   id: serial('id').primaryKey(),
   kode: text('kode').unique(),
@@ -114,4 +126,5 @@ export type PosAnggaranRow = typeof posAnggaran.$inferSelect;
 export type RabRincianAuditRow = typeof rabRincianAudit.$inferSelect;
 export type MasterJenisUpahRow = typeof masterJenisUpah.$inferSelect;
 export type TransaksiKasRow = typeof transaksiKas.$inferSelect;
+export type TransaksiItemRow = typeof transaksiItem.$inferSelect;
 export type CatatanProyekRow = typeof catatanProyek.$inferSelect;

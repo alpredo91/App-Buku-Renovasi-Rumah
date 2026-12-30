@@ -5,11 +5,13 @@ import {
   masterJenisUpah,
   posAnggaran,
   rabRincianAudit,
+  transaksiItem,
   transaksiKas,
+  type TransaksiItemRow,
 } from '@/db/schema';
 
 export async function getAppDashboardData() {
-  const [posList, rincianList, wageList, transactions, notes] =
+  const [posList, rincianList, wageList, transactionsRaw, itemList, notes] =
     await Promise.all([
       db
         .select()
@@ -21,11 +23,24 @@ export async function getAppDashboardData() {
         .select()
         .from(transaksiKas)
         .orderBy(desc(transaksiKas.tanggal), desc(transaksiKas.id)),
+      db.select().from(transaksiItem).orderBy(asc(transaksiItem.id)),
       db
         .select()
         .from(catatanProyek)
         .orderBy(desc(catatanProyek.createdAt), desc(catatanProyek.id)),
     ]);
+
+  const itemsByTxId = new Map<number, TransaksiItemRow[]>();
+  for (const item of itemList) {
+    const arr = itemsByTxId.get(item.transaksiKasId) ?? [];
+    arr.push(item);
+    itemsByTxId.set(item.transaksiKasId, arr);
+  }
+
+  const transactions = transactionsRaw.map((tx) => ({
+    ...tx,
+    items: itemsByTxId.get(tx.id) ?? [],
+  }));
 
   return {
     posList,

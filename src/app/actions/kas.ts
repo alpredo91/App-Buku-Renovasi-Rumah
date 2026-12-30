@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { asc, eq } from 'drizzle-orm';
 import { db } from '@/db';
-import { masterJenisUpah, posAnggaran, transaksiKas } from '@/db/schema';
+import { masterJenisUpah, posAnggaran, transaksiItem, transaksiKas } from '@/db/schema';
 import { requireSession } from '@/lib/auth';
 import { deleteBlobIfExists, uploadImageToBlob } from '@/lib/blob';
 import { calculateWeeklyWages } from '@/lib/finance';
@@ -23,8 +23,53 @@ export async function createTransaksiKasAction(
 
     const tipeRaw = String(formData.get('tipe') ?? 'pengeluaran');
     const tipe = tipeRaw === 'pemasukan' ? 'pemasukan' : 'pengeluaran';
+
+    interface ParsedItemInput {
+      namaBarang: string;
+      qty: number;
+      satuan: string;
+      hargaSatuan: number;
+      subtotal: number;
+    }
+
+    const itemsJsonRaw = String(formData.get('itemsJson') ?? '').trim();
+    let parsedItems: ParsedItemInput[] = [];
+    if (itemsJsonRaw) {
+      try {
+        const rawArr = JSON.parse(itemsJsonRaw);
+        if (Array.isArray(rawArr)) {
+          parsedItems = rawArr
+            .map((item) => {
+              const namaBarang = String(item?.namaBarang ?? '').trim();
+              const qty = Number(item?.qty ?? 0);
+              const satuan = String(item?.satuan ?? 'pcs').trim() || 'pcs';
+              const hargaSatuan = Math.round(Number(item?.hargaSatuan ?? 0));
+              const subtotal = Math.round(qty * hargaSatuan);
+              return { namaBarang, qty, satuan, hargaSatuan, subtotal };
+            })
+            .filter(
+              (item) =>
+                item.namaBarang.length > 0 &&
+                Number.isFinite(item.qty) &&
+                item.qty > 0 &&
+                Number.isFinite(item.hargaSatuan) &&
+                item.hargaSatuan >= 0
+            );
+        }
+      } catch {
+        return { ok: false, error: 'Format rincian barang tidak valid.' };
+      }
+    }
+
+    const nominalFromItems = parsedItems.reduce(
+      (sum, item) => sum + item.subtotal,
+      0
+    );
     const nominalRaw = String(formData.get('nominal') ?? '').replace(/\D/g, '');
-    const nominal = Number.parseInt(nominalRaw, 10);
+    const nominal =
+      parsedItems.length > 0
+        ? nominalFromItems
+        : Number.parseInt(nominalRaw, 10);
 
     if (!nominal || Number.isNaN(nominal) || nominal <= 0) {
       return { ok: false, error: 'Nominal uang harus lebih dari Rp 0.' };
@@ -52,7 +97,11 @@ export async function createTransaksiKasAction(
 
     let uraian = uraianInput;
     if (!uraian) {
-      if (tipe === 'pemasukan') {
+      if (parsedItems.length > 0) {
+        uraian = parsedItems
+          .map((i) => `${i.namaBarang} (${i.qty} ${i.satuan})`)
+          .join(', ');
+      } else if (tipe === 'pemasukan') {
         uraian = 'Uang Masuk';
       } else if (posAnggaranId) {
         const [pos] = await db
@@ -72,17 +121,33 @@ export async function createTransaksiKasAction(
       fotoNotaUrl = await uploadImageToBlob(fotoFile, 'nota');
     }
 
-    await db.insert(transaksiKas).values({
-      tanggal,
-      tipe,
-      posAnggaranId,
-      nominal,
-      uraian,
-      tokoPenerima: tokoPenerima || (tipe === 'pemasukan' ? 'Sumber Dana' : 'Catatan Lapangan'),
-      caraBayar,
-      fotoNotaUrl,
-      createdBy: session.userId,
-    });
+    const [inserted] = await db
+      .insert(transaksiKas)
+      .values({
+        tanggal,
+        tipe,
+        posAnggaranId,
+        nominal,
+        uraian,
+        tokoPenerima: tokoPenerima || (tipe === 'pemasukan' ? 'Sumber Dana' : 'Catatan Lapangan'),
+        caraBayar,
+        fotoNotaUrl,
+        createdBy: session.userId,
+      })
+      .returning({ id: transaksiKas.id });
+
+    if (inserted && parsedItems.length > 0) {
+      await db.insert(transaksiItem).values(
+        parsedItems.map((item) => ({
+          transaksiKasId: inserted.id,
+          namaBarang: item.namaBarang,
+          qty: String(item.qty),
+          satuan: item.satuan,
+          hargaSatuan: item.hargaSatuan,
+          subtotal: item.subtotal,
+        }))
+      );
+    }
 
     revalidatePath('/');
     return { ok: true, message: 'Catatan kas berhasil disimpan!' };

@@ -1039,6 +1039,24 @@ export function RenovasiApp({
                             <p className="font-bold text-slate-900 text-base mt-1">
                               {t.uraian}
                             </p>
+                            {t.items && t.items.length > 0 && (
+                              <ul className="mt-1.5 space-y-0.5 bg-slate-50 rounded-xl p-2 border border-slate-100">
+                                {t.items.map((item) => (
+                                  <li
+                                    key={item.id}
+                                    className="text-xs text-slate-700 flex items-center justify-between gap-2"
+                                  >
+                                    <span className="truncate">
+                                      • {item.namaBarang} ({item.qty} {item.satuan} @{' '}
+                                      {formatRupiah(item.hargaSatuan)})
+                                    </span>
+                                    <span className="font-semibold tabular-nums shrink-0">
+                                      {formatRupiah(item.subtotal)}
+                                    </span>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
                             <p className="text-sm text-slate-500 mt-0.5">
                               {t.tokoPenerima || '-'} •{' '}
                               <span className="font-semibold text-slate-700">
