@@ -14,7 +14,7 @@
   "dependencies": {
     "@google/genai": "^1.0.0",
     "@neondatabase/serverless": "^1.0.0",
-    "@vercel/blob": "^1.0.0",
+    "@vercel/blob": "^3.0.1",
     "bcryptjs": "^3.0.2",
     "browser-image-compression": "^2.0.2",
     "date-fns": "^4.1.0",

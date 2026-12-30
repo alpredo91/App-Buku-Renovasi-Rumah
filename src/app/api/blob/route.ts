@@ -1,23 +1,31 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getSession } from '@/lib/auth';
 
 export async function GET(request: NextRequest) {
-  const session = await getSession();
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const url = request.nextUrl.searchParams.get('url');
+  if (!url) {
+    return NextResponse.json({ error: 'Missing url parameter' }, { status: 400 });
   }
 
-  const blobUrl = request.nextUrl.searchParams.get('url');
-  if (!blobUrl || !blobUrl.includes('blob.vercel-storage.com')) {
-    return NextResponse.json({ error: 'Invalid blob URL' }, { status: 400 });
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return NextResponse.json({ error: 'Invalid url parameter' }, { status: 400 });
+  }
+
+  if (!parsed.hostname.endsWith('.blob.vercel-storage.com')) {
+    return NextResponse.json({ error: 'Forbidden host' }, { status: 403 });
   }
 
   const token = process.env.BLOB_READ_WRITE_TOKEN;
   if (!token) {
-    return NextResponse.json({ error: 'Blob token not configured' }, { status: 500 });
+    return NextResponse.json(
+      { error: 'BLOB_READ_WRITE_TOKEN not configured' },
+      { status: 500 }
+    );
   }
 
-  const upstream = await fetch(blobUrl, {
+  const upstream = await fetch(parsed.toString(), {
     headers: {
       Authorization: `Bearer ${token}`,
     },
@@ -31,9 +39,7 @@ export async function GET(request: NextRequest) {
   }
 
   const contentType = upstream.headers.get('content-type') || 'image/jpeg';
-  const body = await upstream.arrayBuffer();
-
-  return new NextResponse(body, {
+  return new NextResponse(upstream.body, {
     status: 200,
     headers: {
       'Content-Type': contentType,
