@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import {
   X,
   MinusCircle,
@@ -11,15 +11,39 @@ import {
   Loader2,
 } from 'lucide-react';
 import type { PosAnggaranRow } from '@/db/schema';
-import { createTransaksiKasAction } from '@/app/actions/kas';
+import {
+  createTransaksiKasAction,
+  updateTransaksiKasAction,
+} from '@/app/actions/kas';
 import { compressImageForUpload } from '@/lib/image-compression';
 import { formatNumberInput, parseRupiahInput } from '@/lib/format';
 import { PosIcon } from './PosIcon';
+
+export interface EditingTransaksiKas {
+  id: number;
+  tipe: 'pengeluaran' | 'pemasukan';
+  nominal: number;
+  tanggal: string;
+  posAnggaranId: number | null;
+  uraian: string;
+  tokoPenerima: string;
+  caraBayar: string;
+  fotoNotaUrl: string | null;
+  items?: Array<{
+    namaBarang: string;
+    qty: string;
+    satuan: string;
+    hargaSatuan: number;
+    subtotal: number;
+  }>;
+}
 
 interface ModalInputKasProps {
   open: boolean;
   type: 'pengeluaran' | 'pemasukan';
   posList: PosAnggaranRow[];
+  tokoSuggestions?: string[];
+  editingTx?: EditingTransaksiKas | null;
   onClose: () => void;
   onSuccess: (msg: string) => void;
   onError: (msg: string) => void;
@@ -30,7 +54,9 @@ interface ExpenseItemDraft {
   namaBarang: string;
   qty: string;
   satuan: string;
+  priceMode: 'unit' | 'subtotal';
   hargaSatuanText: string;
+  subtotalText: string;
 }
 
 function createEmptyItem(): ExpenseItemDraft {
@@ -39,7 +65,9 @@ function createEmptyItem(): ExpenseItemDraft {
     namaBarang: '',
     qty: '1',
     satuan: 'pcs',
+    priceMode: 'unit',
     hargaSatuanText: '',
+    subtotalText: '',
   };
 }
 
@@ -50,6 +78,8 @@ export function ModalInputKas({
   open,
   type,
   posList,
+  tokoSuggestions = [],
+  editingTx = null,
   onClose,
   onSuccess,
   onError,
@@ -69,22 +99,74 @@ export function ModalInputKas({
     createEmptyItem(),
   ]);
   const [tokoPenerima, setTokoPenerima] = useState('');
+  const [showTokoSuggestions, setShowTokoSuggestions] = useState(false);
   const [caraBayar, setCaraBayar] = useState<string>('Tunai');
   const [compressedFile, setCompressedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string>('');
+  const [removeExistingFoto, setRemoveExistingFoto] = useState(false);
   const [compressing, setCompressing] = useState(false);
   const [isPending, startTransition] = useTransition();
+
+  useEffect(() => {
+    if (!open) return;
+    if (editingTx) {
+      setNominalText(formatNumberInput(String(editingTx.nominal)));
+      setTanggal(editingTx.tanggal);
+      setSelectedPosId(editingTx.posAnggaranId ?? defaultPosId);
+      setUraian(editingTx.uraian);
+      setTokoPenerima(editingTx.tokoPenerima);
+      setCaraBayar(editingTx.caraBayar || 'Tunai');
+      setCompressedFile(null);
+      setPreviewUrl(editingTx.fotoNotaUrl ?? '');
+      setRemoveExistingFoto(false);
+      if (editingTx.items && editingTx.items.length > 0) {
+        setItems(
+          editingTx.items.map((it) => ({
+            id: Math.random().toString(36).slice(2, 9),
+            namaBarang: it.namaBarang,
+            qty: it.qty,
+            satuan: it.satuan,
+            priceMode: 'unit',
+            hargaSatuanText: formatNumberInput(String(it.hargaSatuan)),
+            subtotalText: formatNumberInput(String(it.subtotal)),
+          }))
+        );
+      } else {
+        setItems([createEmptyItem()]);
+      }
+    } else {
+      setNominalText('');
+      setTanggal(new Date().toISOString().slice(0, 10));
+      setSelectedPosId(defaultPosId);
+      setUraian('');
+      setItems([createEmptyItem()]);
+      setTokoPenerima('');
+      setCaraBayar('Tunai');
+      setCompressedFile(null);
+      setPreviewUrl('');
+      setRemoveExistingFoto(false);
+    }
+    setShowTokoSuggestions(false);
+  }, [open, editingTx, defaultPosId]);
 
   if (!open) return null;
 
   const isMasuk = type === 'pemasukan';
+  const isEditing = Boolean(editingTx);
   const effectivePosId = selectedPosId ?? defaultPosId;
 
   const parsedItems = items
     .map((item) => {
       const qty = Number.parseFloat(item.qty.replace(',', '.')) || 0;
-      const hargaSatuan = parseRupiahInput(item.hargaSatuanText);
-      const subtotal = Math.round(qty * hargaSatuan);
+      let hargaSatuan = 0;
+      let subtotal = 0;
+      if (item.priceMode === 'subtotal') {
+        subtotal = parseRupiahInput(item.subtotalText);
+        hargaSatuan = qty > 0 ? Math.round(subtotal / qty) : 0;
+      } else {
+        hargaSatuan = parseRupiahInput(item.hargaSatuanText);
+        subtotal = Math.round(qty * hargaSatuan);
+      }
       return {
         ...item,
         qtyNum: qty,
@@ -96,6 +178,15 @@ export function ModalInputKas({
 
   const itemsTotal = parsedItems.reduce((sum, i) => sum + i.subtotal, 0);
   const useItemsTotal = !isMasuk && parsedItems.length > 0 && itemsTotal > 0;
+
+  const filteredTokoSuggestions = tokoPenerima.trim()
+    ? tokoSuggestions
+        .filter((t) => {
+          const q = tokoPenerima.trim().toLowerCase();
+          return t.toLowerCase().includes(q) && t.toLowerCase() !== q;
+        })
+        .slice(0, 5)
+    : [];
 
   function updateItem(
     id: string,
@@ -133,8 +224,14 @@ export function ModalInputKas({
   }
 
   function clearPhoto() {
+    if (previewUrl && previewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(previewUrl);
+    }
     setCompressedFile(null);
     setPreviewUrl('');
+    if (isEditing) {
+      setRemoveExistingFoto(true);
+    }
   }
 
   function appendChip(word: string) {
@@ -165,6 +262,7 @@ export function ModalInputKas({
             qty: i.qtyNum,
             satuan: i.satuan.trim() || 'pcs',
             hargaSatuan: i.hargaSatuan,
+            subtotal: i.subtotal,
           }))
         )
       );
@@ -174,10 +272,14 @@ export function ModalInputKas({
     fd.set('caraBayar', caraBayar);
     if (compressedFile) {
       fd.set('fotoFile', compressedFile);
+    } else if (removeExistingFoto) {
+      fd.set('removeFoto', 'true');
     }
 
     startTransition(async () => {
-      const res = await createTransaksiKasAction(fd);
+      const res = editingTx
+        ? await updateTransaksiKasAction(editingTx.id, fd)
+        : await createTransaksiKasAction(fd);
       if (res.ok) {
         setNominalText('');
         setUraian('');
@@ -217,7 +319,13 @@ export function ModalInputKas({
             </span>
             <div>
               <h3 className="text-lg font-extrabold text-slate-900">
-                {isMasuk ? 'Catat Uang Masuk' : 'Catat Pengeluaran'}
+                {isEditing
+                  ? isMasuk
+                    ? 'Edit Uang Masuk'
+                    : 'Edit Pengeluaran'
+                  : isMasuk
+                    ? 'Catat Uang Masuk'
+                    : 'Catat Pengeluaran'}
               </h3>
               <p className="text-xs text-slate-600">
                 Isi nominal, pilih pos, lalu simpan.
@@ -249,8 +357,16 @@ export function ModalInputKas({
               <div className="space-y-2.5">
                 {items.map((item, idx) => {
                   const qty = Number.parseFloat(item.qty.replace(',', '.')) || 0;
-                  const harga = parseRupiahInput(item.hargaSatuanText);
-                  const sub = Math.round(qty * harga);
+                  const harga =
+                    item.priceMode === 'subtotal'
+                      ? qty > 0
+                        ? Math.round(parseRupiahInput(item.subtotalText) / qty)
+                        : 0
+                      : parseRupiahInput(item.hargaSatuanText);
+                  const sub =
+                    item.priceMode === 'subtotal'
+                      ? parseRupiahInput(item.subtotalText)
+                      : Math.round(qty * harga);
                   return (
                     <div
                       key={item.id}
@@ -278,7 +394,7 @@ export function ModalInputKas({
                         )}
                       </div>
 
-                      <div className="grid grid-cols-12 gap-2 items-center">
+                      <div className="grid grid-cols-12 gap-2 items-end">
                         <div className="col-span-3">
                           <label className="block text-[11px] font-bold text-slate-500 mb-0.5">
                             Qty
@@ -309,17 +425,55 @@ export function ModalInputKas({
                           />
                         </div>
                         <div className="col-span-6">
-                          <label className="block text-[11px] font-bold text-slate-500 mb-0.5">
-                            Harga Satuan (Rp)
-                          </label>
+                          <div className="flex items-center justify-between mb-0.5">
+                            <span className="text-[11px] font-bold text-slate-500">
+                              {item.priceMode === 'subtotal'
+                                ? 'Jumlah (Rp)'
+                                : 'Harga Satuan (Rp)'}
+                            </span>
+                            <div className="inline-flex rounded-lg bg-slate-200/80 p-0.5 text-[10px] font-bold">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateItem(item.id, 'priceMode', 'unit')
+                                }
+                                className={`px-1.5 py-0.5 rounded-md cursor-pointer transition ${
+                                  item.priceMode === 'unit'
+                                    ? 'bg-white text-slate-900 shadow-xs'
+                                    : 'text-slate-500'
+                                }`}
+                              >
+                                Satuan
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateItem(item.id, 'priceMode', 'subtotal')
+                                }
+                                className={`px-1.5 py-0.5 rounded-md cursor-pointer transition ${
+                                  item.priceMode === 'subtotal'
+                                    ? 'bg-white text-slate-900 shadow-xs'
+                                    : 'text-slate-500'
+                                }`}
+                              >
+                                Jumlah
+                              </button>
+                            </div>
+                          </div>
                           <input
                             type="text"
                             inputMode="numeric"
-                            value={item.hargaSatuanText}
+                            value={
+                              item.priceMode === 'subtotal'
+                                ? item.subtotalText
+                                : item.hargaSatuanText
+                            }
                             onChange={(e) =>
                               updateItem(
                                 item.id,
-                                'hargaSatuanText',
+                                item.priceMode === 'subtotal'
+                                  ? 'subtotalText'
+                                  : 'hargaSatuanText',
                                 formatNumberInput(e.target.value)
                               )
                             }
@@ -330,10 +484,21 @@ export function ModalInputKas({
                       </div>
 
                       <div className="flex justify-end text-xs font-bold text-slate-600">
-                        Subtotal:{' '}
-                        <span className="ml-1 text-slate-900 tabular-nums">
-                          Rp {formatNumberInput(String(sub))}
-                        </span>
+                        {item.priceMode === 'subtotal' ? (
+                          <>
+                            Harga Satuan:{' '}
+                            <span className="ml-1 text-slate-900 tabular-nums">
+                              Rp {formatNumberInput(String(harga))}
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            Subtotal:{' '}
+                            <span className="ml-1 text-slate-900 tabular-nums">
+                              Rp {formatNumberInput(String(sub))}
+                            </span>
+                          </>
+                        )}
                       </div>
                     </div>
                   );
@@ -474,12 +639,14 @@ export function ModalInputKas({
                 />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-bold text-emerald-900 truncate">
-                    Nota siap diunggah
+                    {compressedFile ? 'Nota siap diunggah' : 'Foto nota tersimpan'}
                   </p>
-                  <p className="text-xs text-emerald-700 tabular-nums">
-                    Ukuran terkompres:{' '}
-                    {Math.round(compressedFile.size / 1024)} KB
-                  </p>
+                  {compressedFile && (
+                    <p className="text-xs text-emerald-700 tabular-nums">
+                      Ukuran terkompres:{' '}
+                      {Math.round(compressedFile.size / 1024)} KB
+                    </p>
+                  )}
                 </div>
                 <button
                   type="button"
@@ -528,7 +695,7 @@ export function ModalInputKas({
             )}
           </div>
 
-          <div>
+          <div className="relative">
             <label
               htmlFor="input-toko"
               className="block text-sm font-bold text-slate-700 mb-1.5"
@@ -539,12 +706,38 @@ export function ModalInputKas({
               id="input-toko"
               type="text"
               value={tokoPenerima}
-              onChange={(e) => setTokoPenerima(e.target.value)}
+              onFocus={() => setShowTokoSuggestions(true)}
+              onBlur={() => {
+                setTimeout(() => setShowTokoSuggestions(false), 150);
+              }}
+              onChange={(e) => {
+                setTokoPenerima(e.target.value);
+                setShowTokoSuggestions(true);
+              }}
               placeholder={
                 isMasuk ? 'Contoh: Rekening Tabungan' : 'Contoh: TB Sumber Rejeki'
               }
+              autoComplete="off"
               className="w-full min-h-[48px] px-4 rounded-2xl border border-slate-300 focus:border-emerald-500 outline-none text-base"
             />
+            {showTokoSuggestions && filteredTokoSuggestions.length > 0 && (
+              <div className="absolute left-0 right-0 z-20 mt-1 rounded-2xl border border-slate-200 bg-white shadow-lg overflow-hidden">
+                {filteredTokoSuggestions.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      setTokoPenerima(s);
+                      setShowTokoSuggestions(false);
+                    }}
+                    className="w-full px-4 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-900 border-b border-slate-100 last:border-b-0 cursor-pointer"
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div>

@@ -56,7 +56,7 @@ import {
 } from '@/app/actions/admin';
 import type { MasterJenisUpahRow, PosAnggaranRow } from '@/db/schema';
 import { PosIcon } from './PosIcon';
-import { ModalInputKas } from './ModalInputKas';
+import { ModalInputKas, type EditingTransaksiKas } from './ModalInputKas';
 import { ModalNote } from './ModalNote';
 import { ModalAuditPos } from './ModalAuditPos';
 import {
@@ -140,7 +140,19 @@ export function RenovasiApp({
   const [inputModal, setInputModal] = useState<{
     open: boolean;
     type: 'pengeluaran' | 'pemasukan';
-  }>({ open: false, type: 'pengeluaran' });
+    editingTx?: EditingTransaksiKas | null;
+  }>({ open: false, type: 'pengeluaran', editingTx: null });
+
+  const tokoSuggestions = useMemo(() => {
+    const set = new Set<string>();
+    for (const t of initialData.transactions) {
+      const val = t.tokoPenerima?.trim();
+      if (val && val !== 'Catatan Lapangan' && val !== 'Sumber Dana') {
+        set.add(val);
+      }
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'id'));
+  }, [initialData.transactions]);
 
   const [noteModal, setNoteModal] = useState<{
     open: boolean;
@@ -1098,6 +1110,31 @@ export function RenovasiApp({
                             <button
                               type="button"
                               onClick={() =>
+                                setInputModal({
+                                  open: true,
+                                  type: t.tipe === 'pemasukan' ? 'pemasukan' : 'pengeluaran',
+                                  editingTx: {
+                                    id: t.id,
+                                    tipe: t.tipe === 'pemasukan' ? 'pemasukan' : 'pengeluaran',
+                                    nominal: t.nominal,
+                                    tanggal: t.tanggal,
+                                    posAnggaranId: t.posAnggaranId,
+                                    uraian: t.uraian,
+                                    tokoPenerima: t.tokoPenerima,
+                                    caraBayar: t.caraBayar,
+                                    fotoNotaUrl: t.fotoNotaUrl,
+                                    items: t.items,
+                                  },
+                                })
+                              }
+                              aria-label="Edit catatan kas"
+                              className="w-11 h-11 rounded-xl bg-slate-100 hover:bg-emerald-100 text-slate-500 hover:text-emerald-700 flex items-center justify-center cursor-pointer"
+                            >
+                              <Pencil className="w-5 h-5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
                                 setDeleteTarget({
                                   kind: 'tx',
                                   id: t.id,
@@ -1686,11 +1723,15 @@ export function RenovasiApp({
 
       {/* MODALS */}
       <ModalInputKas
-        key={`input-${inputModal.type}-${inputModal.open}`}
+        key={`input-${inputModal.type}-${inputModal.open}-${inputModal.editingTx?.id ?? 'new'}`}
         open={inputModal.open}
         type={inputModal.type}
         posList={initialData.posList}
-        onClose={() => setInputModal((prev) => ({ ...prev, open: false }))}
+        tokoSuggestions={tokoSuggestions}
+        editingTx={inputModal.editingTx ?? null}
+        onClose={() =>
+          setInputModal((prev) => ({ ...prev, open: false, editingTx: null }))
+        }
         onSuccess={handleActionSuccess}
         onError={handleActionError}
       />

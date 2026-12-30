@@ -161,6 +161,176 @@ export async function createTransaksiKasAction(
   }
 }
 
+export async function updateTransaksiKasAction(
+  id: number,
+  formData: FormData
+): Promise<ActionResult> {
+  try {
+    await requireSession();
+
+    const [existing] = await db
+      .select()
+      .from(transaksiKas)
+      .where(eq(transaksiKas.id, id))
+      .limit(1);
+
+    if (!existing) {
+      return { ok: false, error: 'Catatan kas tidak ditemukan.' };
+    }
+
+    const tipeRaw = String(formData.get('tipe') ?? existing.tipe);
+    const tipe = tipeRaw === 'pemasukan' ? 'pemasukan' : 'pengeluaran';
+
+    interface ParsedItemInput {
+      namaBarang: string;
+      qty: number;
+      satuan: string;
+      hargaSatuan: number;
+      subtotal: number;
+    }
+
+    const itemsJsonRaw = String(formData.get('itemsJson') ?? '').trim();
+    let parsedItems: ParsedItemInput[] = [];
+    if (itemsJsonRaw) {
+      try {
+        const rawArr = JSON.parse(itemsJsonRaw);
+        if (Array.isArray(rawArr)) {
+          parsedItems = rawArr
+            .map((item) => {
+              const namaBarang = String(item?.namaBarang ?? '').trim();
+              const qty = Number(item?.qty ?? 0);
+              const satuan = String(item?.satuan ?? 'pcs').trim() || 'pcs';
+              const hargaSatuan = Math.round(Number(item?.hargaSatuan ?? 0));
+              const subtotal = Math.round(
+                Number(item?.subtotal ?? qty * hargaSatuan)
+              );
+              return { namaBarang, qty, satuan, hargaSatuan, subtotal };
+            })
+            .filter(
+              (item) =>
+                item.namaBarang.length > 0 &&
+                Number.isFinite(item.qty) &&
+                item.qty > 0 &&
+                Number.isFinite(item.hargaSatuan) &&
+                item.hargaSatuan >= 0
+            );
+        }
+      } catch {
+        return { ok: false, error: 'Format rincian barang tidak valid.' };
+      }
+    }
+
+    const nominalFromItems = parsedItems.reduce(
+      (sum, item) => sum + item.subtotal,
+      0
+    );
+    const nominalRaw = String(formData.get('nominal') ?? '').replace(/\D/g, '');
+    const nominal =
+      parsedItems.length > 0
+        ? nominalFromItems
+        : Number.parseInt(nominalRaw, 10);
+
+    if (!nominal || Number.isNaN(nominal) || nominal <= 0) {
+      return { ok: false, error: 'Nominal uang harus lebih dari Rp 0.' };
+    }
+
+    const tanggalRaw = String(formData.get('tanggal') ?? '').trim();
+    const tanggal = /^\d{4}-\d{2}-\d{2}$/.test(tanggalRaw)
+      ? tanggalRaw
+      : existing.tanggal;
+
+    const posIdRaw = String(formData.get('posAnggaranId') ?? '').trim();
+    const posAnggaranId =
+      tipe === 'pengeluaran' && posIdRaw
+        ? Number.parseInt(posIdRaw, 10)
+        : null;
+
+    if (tipe === 'pengeluaran' && (!posAnggaranId || Number.isNaN(posAnggaranId))) {
+      return { ok: false, error: 'Pilih Pos Anggaran untuk pengeluaran ini.' };
+    }
+
+    const uraianInput = String(formData.get('uraian') ?? '').trim();
+    const tokoPenerima = String(formData.get('tokoPenerima') ?? '').trim();
+    const caraBayar = String(formData.get('caraBayar') ?? 'Tunai').trim() || 'Tunai';
+
+    let uraian = uraianInput;
+    if (!uraian) {
+      if (parsedItems.length > 0) {
+        uraian = parsedItems
+          .map((i) => `${i.namaBarang} (${i.qty} ${i.satuan})`)
+          .join(', ');
+      } else if (tipe === 'pemasukan') {
+        uraian = 'Uang Masuk';
+      } else if (posAnggaranId) {
+        const [pos] = await db
+          .select({ nama: posAnggaran.nama })
+          .from(posAnggaran)
+          .where(eq(posAnggaran.id, posAnggaranId))
+          .limit(1);
+        uraian = pos ? `Belanja ${pos.nama}` : 'Pengeluaran Renovasi';
+      } else {
+        uraian = 'Pengeluaran Renovasi';
+      }
+    }
+
+    let fotoNotaUrl: string | null = existing.fotoNotaUrl;
+    const removeFoto = String(formData.get('removeFoto') ?? '') === 'true';
+    const fotoFile = formData.get('fotoFile');
+
+    if (fotoFile instanceof File && fotoFile.size > 0) {
+      fotoNotaUrl = await uploadImageToBlob(fotoFile, 'nota');
+      if (existing.fotoNotaUrl) {
+        await deleteBlobIfExists(existing.fotoNotaUrl);
+      }
+    } else if (removeFoto) {
+      if (existing.fotoNotaUrl) {
+        await deleteBlobIfExists(existing.fotoNotaUrl);
+      }
+      fotoNotaUrl = null;
+    }
+
+    await db
+      .update(transaksiKas)
+      .set({
+        tanggal,
+        tipe,
+        posAnggaranId,
+        nominal,
+        uraian,
+        tokoPenerima:
+          tokoPenerima ||
+          (tipe === 'pemasukan' ? 'Sumber Dana' : 'Catatan Lapangan'),
+        caraBayar,
+        fotoNotaUrl,
+      })
+      .where(eq(transaksiKas.id, id));
+
+    await db.delete(transaksiItem).where(eq(transaksiItem.transaksiKasId, id));
+    if (parsedItems.length > 0) {
+      await db.insert(transaksiItem).values(
+        parsedItems.map((item) => ({
+          transaksiKasId: id,
+          namaBarang: item.namaBarang,
+          qty: String(item.qty),
+          satuan: item.satuan,
+          hargaSatuan: item.hargaSatuan,
+          subtotal: item.subtotal,
+        }))
+      );
+    }
+
+    revalidatePath('/');
+    return { ok: true, message: 'Catatan kas berhasil diperbarui!' };
+  } catch (err) {
+    console.error('updateTransaksiKasAction error:', err);
+    return {
+      ok: false,
+      error:
+        err instanceof Error ? err.message : 'Gagal memperbarui transaksi kas.',
+    };
+  }
+}
+
 export async function deleteTransaksiKasAction(
   id: number
 ): Promise<ActionResult> {
