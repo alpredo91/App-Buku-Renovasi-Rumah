@@ -24,21 +24,28 @@ export async function uploadImageToBlob(
   const pathname = `${folder}/${Date.now()}-${safeName}`;
 
   const blob = await put(pathname, file, {
-    access: 'public',
+    access: 'private' as unknown as 'public',
     addRandomSuffix: true,
     contentType: file.type || 'image/jpeg',
     token: process.env.BLOB_READ_WRITE_TOKEN,
   });
 
-  return blob.url;
+  return `/api/blob?url=${encodeURIComponent(blob.url)}`;
 }
 
 export async function deleteBlobIfExists(url: string | null | undefined) {
   if (!url || !process.env.BLOB_READ_WRITE_TOKEN) return;
-  if (!url.includes('blob.vercel-storage.com')) return;
+
+  let targetUrl = url;
+  if (url.startsWith('/api/blob?')) {
+    const parsed = new URL(url, 'http://localhost');
+    targetUrl = parsed.searchParams.get('url') ?? '';
+  }
+
+  if (!targetUrl.includes('blob.vercel-storage.com')) return;
 
   try {
-    await del(url, { token: process.env.BLOB_READ_WRITE_TOKEN });
+    await del(targetUrl, { token: process.env.BLOB_READ_WRITE_TOKEN });
   } catch (err) {
     console.warn('Gagal menghapus file blob lama:', err);
   }
